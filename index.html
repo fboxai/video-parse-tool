@@ -1,0 +1,1969 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E" />
+<meta name="description" content="粘贴链接，解析你本人或已授权的视频。" />
+<meta name="theme-color" content="#111827" />
+<title>去水印解析 · 自己的视频</title>
+<style>
+:root{
+--bg:#f4f5f3; --card:#ffffff; --card2:#eef3f1; --ink:#17201c; --muted:#5c6b64; --line:#dde4e0;
+--accent:#0b7a63; --accent-ink:#ffffff; --accent-soft:#e2f2ec; --warn-bg:#fff6e0; --warn-ink:#6b5410; --warn-line:#ecd9a0;
+--fail-bg:#fdecea; --fail-ink:#8c1d13; --fail-line:#f2b8b0; --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+:root{ --bg:#101413; --card:#1a1f1d; --card2:#212825; --ink:#e8efec; --muted:#9db0a7; --line:#2e3834;
+--accent:#2fbf9b; --accent-ink:#06231b; --accent-soft:#17352c; --warn-bg:#332a10; --warn-ink:#f0d48a; --warn-line:#5a4a1c;
+--fail-bg:#3a1712; --fail-ink:#f3a79c; --fail-line:#6b2a20;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:10px 0 8px;font-weight:900;letter-spacing:-.01em}
+.lede{color:var(--muted);font-size:16px;margin:0 0 6px;max-width:680px}
+.scope{display:flex;gap:8px;align-items:flex-start;background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--warn-ink);border-radius:var(--radius);padding:10px 14px;font-size:14px;margin:16px 0 20px}
+.scope b{white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin:0 0 18px}
+.card h2{font-size:19px;margin:0 0 4px;font-weight:900}
+.card .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+label.flabel{display:block;font-weight:700;font-size:14px;margin:0 0 8px}
+textarea{width:100%;min-height:118px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px;font-size:15px;font-family:inherit;resize:vertical}
+textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{appearance:none;border:0;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;min-height:44px}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:13px;color:var(--muted);margin-top:10px}
+.result{display:none;border-top:1px dashed var(--line);margin-top:16px;padding-top:16px}
+.result.show{display:block}
+.pstatus{border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:700;margin:0 0 14px;display:none}
+.pstatus.show{display:block}
+.pstatus.ok{background:var(--accent-soft);color:var(--ink)}
+.pstatus.busy{background:var(--card2);color:var(--ink)}
+.pstatus.fail{background:var(--fail-bg);color:var(--fail-ink);border:1px solid var(--fail-line)}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:6px 12px;font-size:14.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;word-break:break-all;font-weight:500}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px}
+.steps{margin:12px 0 0;padding-left:20px;font-size:14.5px}
+.steps li{margin:4px 0}
+.meta{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.meta h3{margin:0 0 10px;font-size:15.5px}
+.coverimg{width:100%;max-height:300px;object-fit:cover;border-radius:10px;background:#000;display:block;margin:0 0 12px}
+.qchips{display:inline-flex;flex-wrap:wrap;gap:6px}
+.qchip{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:10px}
+.gallery img{width:100%;height:120px;object-fit:cover;border-radius:10px;background:#000}
+.log{margin:10px 0 0;padding-left:20px;font-size:13.5px;color:var(--muted)}
+.log li{margin:3px 0}
+.batch{margin-top:14px;display:none}
+.batch.show{display:block}
+.batch-item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:var(--bg)}
+.batch-item .t{font-weight:700;font-size:14.5px}
+.batch-item .u{font-size:13px;color:var(--muted);word-break:break-all}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+input[type=file]{width:100%;padding:10px;border:1.5px dashed var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-family:inherit}
+video,canvas{width:100%;border-radius:12px;background:#000;display:block}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin:14px 0}
+.sliders label{font-size:13.5px;font-weight:700;display:block}
+.sliders input[type=range]{width:100%;accent-color:var(--accent);min-height:2rem}
+details{border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin:0 0 10px;background:var(--card)}
+summary{cursor:pointer;font-weight:700;padding:8px 0;font-size:15px}
+details p{font-size:14.5px;color:var(--muted);margin:0 0 12px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 0 0}
+.grid2{display:grid;grid-template-columns:1fr;gap:0}
+@media(min-width:720px){.grid2{grid-template-columns:1fr 1fr;gap:18px}.grid2 .card{height:fit-content}}
+a{color:var(--accent);font-weight:700}
+.status{font-size:13.5px;margin-top:8px;color:var(--muted)}
+.status.ok{color:var(--accent);font-weight:700}
+.hidden{display:none!important}
+/* 平台清单 */
+.platgroup{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.06em;margin:16px 0 8px}
+.platgroup:first-of-type{margin-top:4px}
+.plist{display:flex;flex-direction:column;gap:8px}
+.prow{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.prow.on{border-color:var(--accent);background:var(--accent-soft)}
+.prow .ph{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.prow .pn{font-weight:900;font-size:15px}
+.badge{font-size:11.5px;font-weight:900;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.badge.full{background:var(--accent);color:var(--accent-ink)}
+.badge.api{background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent)}
+.badge.ecom{background:var(--accent-soft);color:var(--ink);border:1px solid var(--accent)}
+.badge.idonly{background:var(--card2);color:var(--muted);border:1px solid var(--line)}
+.badge.no{background:var(--fail-bg);color:var(--fail-ink);border:1px solid var(--fail-line)}
+.badge.partial{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+.wxhero{border:2px solid var(--accent);background:var(--accent-soft);border-radius:18px;padding:16px 18px;margin:0 0 18px}
+.wxhero h2{margin:0 0 6px;font-size:20px;font-weight:900}
+.wxhero p{margin:4px 0;font-size:14.5px}
+.dbbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg);margin-top:12px}
+.dbbox h3{margin:0 0 8px;font-size:16px}
+.dbbox ol{margin:8px 0;padding-left:20px;font-size:14.5px}
+.dbbox li{margin:6px 0}
+.prow .pd{font-size:13px;color:var(--muted);margin-top:4px}
+.vlist{margin:6px 0 0;padding-left:18px;font-size:13.5px}
+.vlist li{margin:3px 0;word-break:break-all}
+.testlog{font-size:13.5px;color:var(--muted);margin:0;padding-left:20px}
+.testlog li{margin:5px 0}
+.testlog b{color:var(--ink)}
+/* 快手等平台成功后的完整操作区 — 对齐竞品的 6 个动作 */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.action-grid .full{grid-column:1/-1}
+.action-grid .btn{width:100%;justify-content:center;text-align:center;display:inline-flex;align-items:center;min-height:48px;font-size:15px}
+.btn-save{background:#1677ff;color:#fff}
+.btn-cover{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btn-dl2{background:#c2413a;color:#fff}
+.btn-title{background:#0e7490;color:#fff}
+.save-note{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.5}
+.ks-wait{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:10px;display:none}
+.ks-wait.show{display:block}
+.pstatus.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+.ggbox{border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:14px;margin-top:14px;display:none}
+.ggbox.show{display:block}
+.ggbox h3{margin:0 0 8px;font-size:16px;color:var(--warn-ink)}
+.ggbox p{margin:6px 0;font-size:14.5px}
+.ggbox ol{margin:8px 0 0;padding-left:20px;font-size:14.5px}
+.ggbox li{margin:4px 0}
+.ggbox .mono{word-break:break-all}
+/* —— 简洁布局：折叠区与平台行 —— */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.chip.off{color:var(--muted);font-weight:500}
+.foldcard>summary{font-size:19px;font-weight:900;padding:2px 0 8px;list-style:none}
+.foldcard>summary::-webkit-details-marker{display:none}
+.foldcard>summary::after{content:"展开";float:right;font-size:13px;font-weight:700;color:var(--accent)}
+.foldcard[open ]>summary::after{content:"收起"}
+details.mini{border:0;padding:0;margin:12px 0 0;background:transparent}
+details.mini>summary{font-size:13.5px;color:var(--muted);padding:4px 0}
+details.mini p{font-size:13px;color:var(--muted);margin:6px 0 0}
+.prow{margin:0}
+.prow summary.ph{cursor:pointer;list-style:none;padding:0;min-height:0}
+.prow summary.ph::-webkit-details-marker{display:none}
+.prow .pn{margin-right:auto}
+.prow summary.ph::after{content:"详情";font-size:12px;font-weight:700;color:var(--muted)}
+.prow[open ] summary.ph::after{content:"收起"}
+.prow .pd{padding-bottom:4px}
+
+/* ===== 极简 UI：只留功能 ===== */
+:root{--bg:#f7f7f8;--card:#fff;--card2:#f3f4f6;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accent-ink:#fff;--accent-soft:#eef2ff;--radius:16px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f14;--card:#151a21;--card2:#1c232d;--ink:#f3f4f6;--muted:#9ca3af;--line:#262f3a;--accent:#f3f4f6;--accent-ink:#111827;--accent-soft:#1e293b}}
+html[data-theme="dark"]{--bg:#0b0f14;--card:#151a21;--card2:#1c232d;--ink:#f3f4f6;--muted:#9ca3af;--line:#262f3a;--accent:#f3f4f6;--accent-ink:#111827;--accent-soft:#1e293b;--warn-bg:#332a10;--warn-ink:#f0d48a;--warn-line:#5a4a1c;--fail-bg:#3a1712;--fail-ink:#f3a79c;--fail-line:#6b2a20}
+html[data-theme="light"]{--bg:#f7f7f8;--card:#fff;--card2:#f3f4f6;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--accent:#111827;--accent-ink:#fff;--accent-soft:#eef2ff;--warn-bg:#fff6e0;--warn-ink:#6b5410;--warn-line:#ecd9a0;--fail-bg:#fdecea;--fail-ink:#8c1d13;--fail-line:#f2b8b0}
+body{background:var(--bg)}
+.wrap{max-width:720px;padding:56px 16px 40px}
+h1{text-align:center;font-size:32px;margin:0 0 6px;letter-spacing:-.02em}
+.tagline{text-align:center;color:var(--muted);font-size:14px;margin:0 0 28px}
+.themebtn{position:fixed;top:16px;right:16px;z-index:60;width:38px;height:38px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:16px}
+/* 砍掉所有文字型区块 */
+.lede,.chips,.scope,details.foldcard:not(.keep),.faqcard,details.mini,
+.card .sub,.hint,.save-note,.result>h3,#rSteps,#parseTitle,.flabel{display:none!important}
+.card{border-radius:20px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.05),0 12px 32px rgba(0,0,0,.05);margin-bottom:14px}
+section.card[aria-labelledby="parseTitle"]{padding:18px}
+textarea{min-height:104px;border-radius:14px;font-size:15.5px;padding:14px 16px;background:var(--card2);border:1.5px solid transparent}
+textarea:focus{outline:none;border-color:var(--ink);background:var(--card)}
+.linkhint{font-size:13px;color:var(--muted);margin:8px 2px 0;min-height:18px}
+.linkhint b{color:var(--ink)}
+.row{gap:8px}
+.btn{border-radius:12px;padding:11px 18px;transition:.15s}
+.btn:active{transform:scale(.98)}
+#parseBtn{flex:1;font-size:16px;padding:13px}
+.btn-primary{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.btn-ghost:hover{color:var(--ink);border-color:var(--muted)}
+.btn-save{background:#2563eb;color:#fff}
+.btn-dl2{background:#dc2626;color:#fff}
+.btn-title{background:#0891b2;color:#fff}
+.result{border-top:1px solid var(--line)}
+.meta{background:transparent;border:0;padding:0;margin-top:14px}
+.meta h3{display:none}
+.coverimg{border-radius:14px;max-height:340px}
+.kv{grid-template-columns:76px 1fr;font-size:14px}
+details.card{padding:6px 20px}
+details.card summary{font-size:15px;color:var(--muted);font-weight:700}
+.foldcard>summary::after{color:var(--muted)}
+.grid2{display:block}
+#localTitle{font-size:16px}
+footer{font-size:12.5px;padding-top:14px}
+@media(max-width:640px){.wrap{padding-top:44px}.card{padding:16px}.row .btn{flex:1}#parseBtn{flex:2}}
+
+
+/* ===== 工具卡 ===== */
+.toolhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.toolhead h2{font-size:17px;margin:0}
+.toolbadge{font-size:12px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tlabel{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin:0 0 8px}
+.tarea{min-height:88px;background:var(--card2)}
+.tarea:focus{background:var(--card)}
+.count{margin-left:auto;color:var(--muted);font-size:13px;align-self:center}
+.divider{height:1px;background:var(--line);margin:18px 0}
+.tstatus{font-size:13px;color:var(--muted);margin:10px 0 0;line-height:1.6}
+.tstatus.err{color:var(--fail-ink)}
+.progress{height:8px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:10px}
+.progress>div{height:100%;width:0;background:var(--ink);border-radius:999px;transition:width .3s}
+.filebtn{display:inline-flex;align-items:center;cursor:pointer}
+.modelsel{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font-family:inherit;font-weight:700;min-height:44px}
+.autoswitch{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:14px;font-weight:700;cursor:pointer;margin-left:auto}
+.autoswitch input{width:18px;height:18px;accent-color:var(--ink)}
+.history{list-style:none;margin:0;padding:0}
+.history li{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
+.history li:first-child{border-top:0}
+.history .hp{flex:none;font-size:12px;font-weight:900;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--muted)}
+.history .ht{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:600}
+.history .hd{flex:none;color:var(--muted);font-size:12.5px}
+.smallbtn{padding:6px 12px;min-height:34px;font-size:13px}
+@media(max-width:640px){.transrow .btn,.transrow .filebtn{flex:1;justify-content:center}.modelsel{flex:1}.autoswitch{margin-left:0}}
+
+
+.featurebar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:2px auto 22px;max-width:680px}
+.featurebar button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.05);transition:.15s;min-height:40px}
+.featurebar button svg{width:17px;height:17px;flex:none}
+.featurebar button:hover{transform:translateY(-2px);border-color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.10)}
+.featurebar button:active{transform:scale(.97)}
+@media(max-width:640px){.featurebar{gap:7px}.featurebar button{padding:8px 13px;font-size:13.5px}}
+
+</style>
+</head>
+<body>
+<button class="themebtn" id="themeBtn" type="button" title="深色 / 浅色" aria-label="切换深色浅色">◐</button>
+<div class="wrap">
+<h1>视频解析</h1><p class="tagline">粘贴链接，解析自己的视频 · 仅限本人 / 已授权</p>
+<nav class="featurebar" aria-label="功能入口">
+<button type="button" data-go="parse"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 19"/></svg>链接解析</button>
+<button type="button" data-go="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h9l5 5v13H6z"/><path d="M9 12h7M9 16h7"/></svg>文案提取</button>
+<button type="button" data-go="trans"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>音频转文字</button>
+<button type="button" data-go="srt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 12h6M7 15.5h10"/></svg>字幕导出</button>
+<button type="button" data-go="frame"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2.5h5L16 6"/></svg>封面 / 截帧</button>
+<button type="button" data-go="crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>本地裁边</button>
+<button type="button" data-go="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></svg>历史记录</button>
+</nav>
+
+<p class="lede">把整段分享文案直接粘进来，工具自动提取链接、识别平台，不用手动选。解析有硬超时（一般 30 秒、快手 35 秒），超时自动换下一个接口，不会无限转圈。</p>
+<div class="chips" aria-label="支持的平台">
+<span class="chip">微信视频号</span><span class="chip">抖音</span><span class="chip">快手</span><span class="chip">B站</span><span class="chip">皮皮虾</span><span class="chip">今日头条</span><span class="chip">豆包</span><span class="chip">小红书图文</span><span class="chip">微视</span><span class="chip">TikTok</span><span class="chip">YouTube</span><span class="chip">Instagram</span><span class="chip">Facebook</span><span class="chip">X</span><span class="chip off">微博 / 西瓜 / 电商：填 Key 后再试</span><span class="chip off">淘宝逛逛：暂不支持</span>
+</div>
+
+<div class="scope"><span aria-hidden="true">⚑</span><div><b>仅限本人或已授权的作品。</b>本工具只用于解析你本人发布、或已获作者授权的视频与图集。搬运、二次发布他人的作品可能侵权，平台水印正是为此设置的，请勿用于此类用途。</div></div>
+
+
+<section class="card" aria-labelledby="parseTitle">
+<h2 id="parseTitle">链接解析</h2>
+<p class="sub">整段分享文案直接粘贴即可，链接自动提取；一次粘多条会逐条处理。</p>
+<label class="flabel" for="inputBox">分享文案 / 链接</label>
+<textarea id="inputBox" placeholder="例如：复制打开抖音 https://v.douyin.com/xxxxxx/ …… 或淘宝商品链接 https://item.taobao.com/item.htm?id=……"></textarea>
+<p class="linkhint" id="linkHint"></p>
+<div class="row">
+<button class="btn btn-primary" id="parseBtn" type="button">一键解析</button>
+<button class="btn btn-ghost" id="pasteBtn" type="button">从剪贴板粘贴</button>
+<button class="btn btn-ghost" id="clearBtn" type="button">清空</button>
+</div>
+<details class="mini"><summary>解析说明：接口顺序、超时与淘宝短链处理</summary><p>解析顺序（按实测）：视频号先走 BugPk /api/wxsph、失败换通用接口；抖音 /api/douyin；快手 /api/ksjx；B站 /api/bilibili；豆包 /api/short_videos?platform=doubao；TikTok 走 BugPk 通用接口 + tikwm；小红书 /api/xhsjx（rednote.com 链接自动改写为 xiaohongshu.com/explore 再解析，旧分享链接过期请从 App 重新复制最新链接）；微视 platform=weishi；皮皮虾 /api/short_videos?platform=pipixia（识别 h5.pipix.com / pipix.com，失败换通用接口）；今日头条 /api/toutiao（接口返回 url 为空＝该视频播放地址已失效，判失败并提示换新链接；music 直链只是纯音频，只标「仅音频」）；YouTube 走 Cobalt 社区实例；Instagram / Facebook / X 走 Cobalt 多实例轮询取直链，X 另叠加 vxTwitter 补作者 / 文案 / 封面 / 时长。填了 XiaoAPIS Key 后，微博 / 西瓜 / 电商改走 XiaoAPIS videoparse 再试。某个接口失败 / 超时会写明具体原因并自动换下一个。<b>硬超时：一般接口 30 秒、快手 35 秒（显示「正在解析快手，请稍等」），超时必定报失败，不会无限转圈。</b><b>淘宝短链：</b>e.tb.cn 短链先展开短链页，从页面 JS 的 <span class="mono">url</span> 变量取出目标地址、从 <span class="mono">extParams</span> 取 <span class="mono">contentId</span> 分类——指向逛逛视频的按「淘宝逛逛视频 · 暂不支持」处理，不当商品解析。</p></details>
+
+<div class="result" id="result" aria-live="polite">
+<p class="pstatus" id="rStatus"></p>
+<dl class="kv">
+<dt>平台</dt><dd id="rPlatform">—</dd>
+<dt id="rIdLabel">作品 ID</dt><dd id="rId" class="mono">—</dd>
+<dt>原始链接</dt><dd id="rRaw" class="mono">—</dd>
+<dt>干净链接</dt><dd id="rClean" class="mono">—</dd>
+</dl>
+
+<div class="meta hidden" id="metaBlock">
+<h3>解析结果</h3>
+<img class="coverimg hidden" id="mCover" alt="视频封面" referrerpolicy="no-referrer">
+<dl class="kv">
+<dt>标题</dt><dd id="mTitle">—</dd>
+<dt>作者</dt><dd id="mAuthor">—</dd>
+<dt>时长</dt><dd id="mDuration">—</dd>
+<dt>清晰度</dt><dd id="mQuality">—</dd>
+<dt>背景音乐</dt><dd id="mMusic">—</dd>
+<dt>音乐直链</dt><dd id="mMusicUrl" class="mono">—</dd>
+<dt>文件大小</dt><dd id="mSize">—</dd>
+<dt>原片直链</dt><dd id="mDirect" class="mono">—</dd>
+</dl>
+<div class="row hidden" id="directRow">
+<button class="btn btn-primary" id="copyDirectBtn" type="button">复制直链</button>
+<button class="btn btn-ghost" id="previewBtn" type="button">预览视频</button>
+<a class="btn btn-ghost" id="downloadDirect" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">下载原片</a>
+</div>
+<!-- 成功后的完整操作区：视频预览下方，含竞品同款 6 个动作，快手/抖音等均可用 -->
+<div class="hidden" id="richActions">
+<div class="action-grid">
+<button class="btn btn-primary" id="copyNoWmBtn" type="button">复制无水印链接</button>
+<button class="btn btn-save" id="savePhoneBtn" type="button">保存到手机</button>
+<button class="btn btn-cover" id="copyCoverBtn" type="button">复制封面链接</button>
+<button class="btn btn-cover" id="saveCoverBtn" type="button" style="background:var(--accent);color:var(--accent-ink);border-color:transparent">保存封面</button>
+<a class="btn btn-dl2 full" id="download2Btn" href="#" target="_blank" rel="noopener" style="text-decoration:none">下载通道二（保存失败时使用）</a>
+<button class="btn btn-title full" id="copyTitleBtn" type="button">复制标题文案</button>
+</div>
+<p class="save-note" id="saveNote">保存到手机：优先尝试直接下载视频文件；若浏览器拦截跨域下载，会自动打开视频直链，长按视频选择「保存视频」即可存入相册。保存封面同理。</p>
+<p class="status" id="saveStatus"></p>
+</div>
+<div class="ks-wait" id="ksWait">正在解析快手，请稍等 — 快手专用接口响应较慢，硬超时 35 秒，失败会自动重试一次再换下一个接口，请不要重复点击或关闭页面。</div>
+<div class="ggbox" id="ggBlock" role="note">
+<h3>这条是淘宝逛逛视频，不是商品详情</h3>
+<p id="ggSummary">已从短链页面的 JS 里取出目标地址并识别为淘宝逛逛视频，不再按商品 ID 解析。</p>
+<dl class="kv">
+<dt>内容 ID</dt><dd id="ggContentId" class="mono">—</dd>
+<dt>目标地址</dt><dd id="ggTarget" class="mono">—</dd>
+<dt>接口实测</dt><dd>逛逛视频页是 SPA，视频数据走淘宝登录签名的 mtop 接口。本轮直接验证：e.tb.cn 短链返回 SPA 空壳、market.m.taobao.com 视频页返回登录页、无签名调 mtop 返回反爬跳转页、旧直链规律 cloud.video.taobao.com/play/u/null/p/1/e/6/t/1/{contentId}.mp4 对本 contentId 实测 HTTP 490 已失效、淘宝开放平台只有逛逛内容上传 API 无读内容公开 API。结论：<b>无免登录公开接口，需服务端代抓 + 登录态，填 API Key 也解决不了</b>，这里不会假装正在解析。</dd>
+</dl>
+<p style="font-weight:700;margin-top:10px">下一步（二选一）：</p>
+<ol>
+<li>服务端代抓 + 登录态：用已登录淘宝账号的浏览器 / 手机代抓逛逛页数据（需 x-sign 签名）；没有免 Key 的公开接口可换，填 API Key 也解决不了。</li>
+<li>在淘宝 App 里打开原视频：点下方「打开原作品 / 商品」或把短链粘到淘宝 App 里打开原视频；视频是你本人发布的，可在淘宝 App / 创作者入口保存或导出原文件。</li>
+</ol>
+</div>
+<div class="row hidden" id="musicRow">
+<button class="btn btn-ghost" id="copyMusicBtn" type="button">复制音乐链接</button>
+<a class="btn btn-ghost" id="openMusic" href="#" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">打开音乐</a>
+</div>
+<video id="previewVideo" class="hidden" controls playsinline preload="metadata" referrerpolicy="no-referrer" style="margin-top:12px"></video>
+<div class="hidden" id="extraVideosBlock">
+<p style="font-weight:700;margin:14px 0 4px" id="extraVideosTitle">详情视频</p>
+<ul class="vlist" id="extraVideos"></ul>
+</div>
+<div class="hidden" id="galleryBlock">
+<p style="font-weight:700;margin:14px 0 4px">图集图片（逐张）</p>
+<div class="gallery" id="gallery"></div>
+<div class="row"><button class="btn btn-ghost" id="batchDlBtn" type="button">批量下载全部图片</button></div>
+<p class="status" id="batchDlStatus"></p>
+</div>
+</div>
+
+<div class="hidden" id="failBlock">
+<div class="row">
+<button class="btn btn-primary" id="retryBtn" type="button">换一个接口再试</button>
+</div>
+<ul class="log" id="attemptLog"></ul>
+</div>
+
+<div class="row">
+<button class="btn btn-ghost" id="copyCleanBtn" type="button">复制干净链接</button>
+<button class="btn btn-ghost" id="openBtn" type="button">打开原作品 / 商品</button>
+<button class="btn btn-ghost" id="expandBtn" type="button">尝试展开短链</button>
+</div>
+<p class="status" id="expandStatus"></p>
+<h3 style="font-size:15.5px;margin:16px 0 4px">取回自己原片的正规入口</h3>
+<ol class="steps" id="rSteps"></ol>
+</div>
+
+<div class="batch" id="batch"></div>
+</section>
+
+
+<section class="card" id="toolCard" aria-label="文案与转文字">
+<div class="toolhead"><h2>文案 / 转文字</h2><span class="toolbadge">本地运行 · 不上传</span></div>
+<label class="tlabel" for="copyText">视频文案（解析后自动提取，可编辑）</label>
+<textarea id="copyText" class="tarea" placeholder="解析成功后，标题文案会自动填到这里"></textarea>
+<div class="row">
+<button class="btn btn-primary" id="copyCopyBtn" type="button">复制文案</button>
+<button class="btn btn-ghost" id="cleanCopyBtn" type="button">去话题/@</button>
+<button class="btn btn-ghost" id="dlCopyBtn" type="button">下载 TXT</button>
+<span class="count" id="copyCount"></span>
+</div>
+<div class="divider"></div>
+<label class="tlabel" for="transcriptText">音频转文字（口播逐字稿）</label>
+<div class="row transrow">
+<button class="btn btn-primary" id="transcribeBtn" type="button">转写当前视频</button>
+<label class="btn btn-ghost filebtn">上传音视频转写<input type="file" id="transFile" accept="audio/*,video/*" hidden></label>
+<select id="modelSel" class="modelsel" title="识别模型">
+<option value="onnx-community/whisper-tiny">快速</option>
+<option value="onnx-community/whisper-base">更准（慢）</option>
+</select>
+</div>
+<p class="tstatus" id="transStatus">首次使用需下载识别模型（约 40MB，之后浏览器缓存），在本机识别，不上传文件。</p>
+<div class="progress hidden" id="transProgress"><div id="transBar"></div></div>
+<textarea id="transcriptText" class="tarea" placeholder="转写结果会出现在这里，可编辑"></textarea>
+<div class="row">
+<button class="btn btn-primary" id="copyTransBtn" type="button">复制逐字稿</button>
+<button class="btn btn-ghost" id="dlTransBtn" type="button">下载 TXT</button>
+<button class="btn btn-ghost" id="dlSrtBtn" type="button">下载 SRT 字幕</button>
+<span class="count" id="transCount"></span>
+</div>
+<div class="divider"></div>
+<div class="row">
+<button class="btn btn-ghost" id="frameBtn" type="button">保存视频当前帧</button>
+<button class="btn btn-ghost" id="wavBtn" type="button">提取当前视频音频</button>
+<label class="autoswitch"><input type="checkbox" id="autoParse"> 粘贴后自动解析</label>
+</div>
+</section>
+<section class="card hidden" id="historyCard" aria-label="历史记录">
+<div class="toolhead"><h2>最近解析</h2><button class="btn btn-ghost smallbtn" id="clearHistoryBtn" type="button">清空</button></div>
+<ul class="history" id="historyList"></ul>
+</section>
+<details class="card foldcard keep">
+<summary id="keyTitle">API Key（可选 · 解锁需 Key 的平台）</summary>
+<p class="sub">微博、西瓜、淘宝商品 / 天猫 / 京东 / 1688 本轮实测没有免 Key 接口能通。填入 XiaoAPIS 的 Key 后，这些平台解析时改走 XiaoAPIS videoparse 接口再试一次。Key 只保存在这台设备的浏览器本地（localStorage），不经过本工具的任何服务器；解析时仅随请求发给 XiaoAPIS 接口本身。</p>
+<label class="flabel" for="keyInput">XiaoAPIS Key</label>
+<input type="password" id="keyInput" placeholder="粘贴在 xiaoapis.com 领到的 Key" autocomplete="off" style="width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 14px;font-size:15px;font-family:inherit">
+<div class="row">
+<button class="btn btn-primary" id="keySaveBtn" type="button">保存到本机</button>
+<button class="btn btn-ghost" id="keyClearBtn" type="button">清除 Key</button>
+</div>
+<p class="status" id="keyStatus"></p>
+<p class="hint">获取方式（均查官网，未编造）：XiaoAPIS——xiaoapis.com 注册 → 控制台密钥管理领 Key，videoparse 免费 10 次、之后约 0.01 元/次，2026-11-17 起需实名。西瓜还可试 DouParse：qiaiwan.top/account 注册免费领 Key，每天 3 次免费。电商备选 EveryInfra（淘宝 / 天猫 / 京东 / 1688，$0.0024–0.0045/次，最低充值 $10）。拼多多还缺新鲜的 goods_sign 链接待验证；淘宝逛逛无免登录公开接口，填 Key 也解决不了，需服务端代抓 + 登录态。</p>
+</details>
+
+<details class="card foldcard">
+<summary id="platTitle">支持平台清单（逐个标注状态）</summary>
+<p class="sub">按 2026-11-26 两轮实测标注，皮皮虾为 2026-12-03 补测。点任意平台看详情；解析时命中的平台会在清单里高亮。</p>
+<div id="platList"></div>
+<p class="hint">解析接口说明：BugPk 公开解析接口（api.bugpk.com，GET、免 Key）——视频号 /api/wxsph（失败换通用接口）、抖音 /api/douyin、快手 /api/ksjx、B站 /api/bilibili、豆包 / 小红书 / 微视 / 皮皮虾 / 今日头条走各自专用或 platform 接口（皮皮虾 platform=pipixia）、TikTok 走 BugPk 通用接口 + tikwm；YouTube 与 Instagram / Facebook / X 走 Cobalt 社区实例（免 Key，POST），X 另叠加 vxTwitter 补元数据；微博 / 西瓜 / 电商在填了 XiaoAPIS Key 后走 XiaoAPIS videoparse。某个接口失败 / 超时会自动换下一个接口继续试。没通过的平台不硬凑接口，直接标暂不支持并写根因，不会编造直链。</p>
+</details>
+
+<details class="card foldcard">
+<summary id="testTitle">实测记录（2026-11-26 两轮实测 · 皮皮虾 2026-12-03 补测）</summary>
+<p class="sub">用真实链接逐个接口实测：只有标题 / 作者 / 封面 / 无水印直链都返回才算通过，code 200 不等于通过。第一轮测不通的，第二轮（修复轮）逐个找根因再测：能修的已修好并改标「已实测可解析」，修不好的写清根因与下一步（需 Key / 需服务端），结果如下：</p>
+<ul class="testlog">
+<li><b>微信视频号：通过。</b>BugPk /api/wxsph 实测 https://weixin.qq.com/sph/AnjnoyNdwp 返回 code 200，标题「PHP2Shell」、作者「学术蒟蒻」，封面与直链均有。本工具第一接口用它，失败换通用接口；不用 api.xiaotuo.net/wxsph——它需要 API Key，实测 401「apikey 为空」。</li>
+<li><b>抖音：通过。</b>BugPk /api/douyin 实测 https://v.douyin.com/pY8c3m88bVE/ 返回 code 200，作者「小阳爆爆」、12.748 秒、原画、1.51MB，直链 / 封面 / 音乐均有。</li>
+<li><b>快手：通过（慢）。</b>BugPk /api/ksjx 实测 https://v.kuaishou.com/KDyLwfdZ 返回 code 200，作者「人民日报」、30 秒、原画，直链 / 封面有；旧链接曾超时，故本工具给快手 35 秒硬超时、显示「正在解析快手，请稍等」、失败自动重试一次再换接口。</li>
+<li><b>B站：通过。</b>BugPk /api/bilibili 实测 BV1Y7Ye6vELa 返回 code 200，作者「瞬鸽鸽」，直链 / 封面有。B站官方接口同一条返回 HTTP 412 风控，不作主通道。</li>
+<li><b>TikTok：通过。</b>tikwm 与 BugPk 通用接口都实测返回无水印直链、封面、标题、作者。</li>
+<li><b>豆包：通过（走 BugPk，不调 jiagev.com）。</b>BugPk /api/short_videos?platform=doubao：图片 thread aef4c7a4c78c2 返回标题「画一只狗」、作者「一颗芝士芒芒」、4 张 2048 图；视频 video-sharing 链接返回标题「随便生成一个小狗视频」，直链含 lr=unwatermarked。jiagev.com 的 apiBaseUrl 是同源，跨域返回 Disallowed CORS origin，工具里调不通，且它的 /parse-video 不支持 video-sharing 链接，故不调用。</li>
+<li><b>今日头条视频：修复轮修好（新鲜视频）。</b>旧链 7628244045329563689 复测 url=null、video_backup 为空，其 music.url 实测是纯音频 M4A（255 秒）——根因是该条旧视频播放地址已失效，不是接口整体坏。两条新鲜视频（7706780795754512403、7709587509600059426）同一接口 /api/toutiao 均 code 200 出直链，url 含 lr=unwatermarked，video_backup 有 720p+480p，下载验证为真 mp4。本工具把 url 为空判为失败并提示换新链接，music 只标「仅音频」。头条文章链接返回空数据，不算通过。</li>
+<li><b>YouTube：修复轮修好（Cobalt 单实例）。</b>Cobalt 社区实例 POST https://api.cobalt.liubquanti.click/（body 带 videoQuality=720）：jNQXAC9IVRw 出 240p、eOBvy1pLYNc 出 720p mp4（tunnel 直链），下载验证为真 mp4。官方 api.cobalt.tools 需 Turnstile JWT 且已下线 YouTube，不用；cjs.nz 等其余实例全灭。tunnel 链接约 15 分钟有效，拿到立即下载；HEAD 会 404，要用 GET。清晰度按返回 filename 如实显示。oEmbed 只作标题 / 作者 / 封面补充。</li>
+<li><b>小红书：修复轮修好（图文；视频待测）。</b>根因是旧 xhslink 分享链接过期（xsec_token 有时效），不是接口不支持：BugPk /api/xhsjx 对新鲜 xiaohongshu.com/explore 链接实测 code 200、type=image、images 有（两条分别 6 张 / 1 张）。BugPk 不认 rednote.com（404 分享链接域名不受支持），本工具自动把 rednote.com/discovery/item/&lt;id&gt; 改写为 xiaohongshu.com/explore/&lt;id&gt;；失败时提示从 App 重新复制最新链接。视频笔记的无水印直链待验证，页面如实标「视频待测」。</li>
+<li><b>微博：未修好（BugPk 确认不可用，需 Key）。</b>新鲜链接 weibo.com/2/detail/5368461983223967 等四种形态（detail / t.cn / m.weibo.cn）实测均 code 404「无法从 URL 中提取视频 ID」——BugPk 的 ID 提取不支持当前分享形态，上游公开接口又需登录。备选：XiaoAPIS videoparse（xiaoapis.com 注册领 Key，免费 10 次，约 0.01 元/次）；填 Key 后本工具自动改走 XiaoAPIS 再试。</li>
+<li><b>西瓜：未修好（BugPk 确认不可用，需 Key）。</b>新鲜链接 7705809106883700133 与旧链复测均 code 404「未解析到视频数据」，新鲜旧链同错，排除过期。备选：DouParse（每天 3 次免费，qiaiwan.top/account 领 Key）、XiaoAPIS（需 Key）；填 XiaoAPIS Key 后本工具改走 XiaoAPIS 再试。</li>
+<li><b>微视：修复轮修好。</b>BugPk short_videos platform=weishi 对存活 feed 76EaWNkEF1IqtfYVH 实测 code 200，标题 / 封面 / 直链齐全，直链 HEAD 200 video/mp4、时长 8.06 秒。此前两条 feed 返回 404 是内容下架 / 过期，不是接口不支持，保留该接口。</li>
+<li><b>皮皮虾：通过（2026-12-03 真实链接实测）。</b>BugPk /api/short_videos?platform=pipixia 实测 https://h5.pipix.com/s/88sy3J8ausc/ 返回 code 200，作者「虾子妹」，封面与无水印直链均有（该条标题字段为空，页面如实显示未提供）；整段视频下载验证为真 mp4：1.1MB、540×952、9.9 秒、h264+aac，抽 2 秒与 8 秒两帧均无可见水印。此前工具不认 h5.pipix.com 域名、只能走通用接口兜底且在浏览器端失败，现已把皮皮虾加进平台清单，走 platform=pipixia 专用接口为第一通道，失败再换通用接口。</li>
+<li><b>Instagram / Facebook / X：修复轮修好直链（Cobalt）。</b>BugPk 对三家均 400「无法识别平台」，改走 Cobalt v11 社区实例：Instagram Reel DfNSMrGD9pW、Facebook Reel 971876455699598、X SpaceX 推文 2121715216597827756 均实测返回 mp4 直链（HEAD 200 video/mp4）。主用 liubquanti、备用 rue-cobalt.xenon.zone、再备 cobaltapi.cjs.nz，单实例 15 秒超时、空响应重试、多实例轮询；需 Turnstile 的官方 / squair / kittycat 系已排除。Cobalt 只返回 status / url / filename，无标题作者封面，页面如实只显示直链 + 文件名；X 另叠加免 Key 的 vxTwitter 拿作者 / 文案 / 封面 / 时长并校验 hasMedia，fxTwitter 备用。</li>
+<li><b>淘宝商品 / 天猫 / 拼多多 / 京东 / 1688：未修好（需 Key）。</b>新鲜链接复测 BugPk 仍 code 400；无 Key 试 Vnil 空回复（疑似已死，不接）、XiaoAPIS 403 Key 不正确、EveryInfra missing_key。直接抓取：淘宝 / 天猫商品页只回登录墙、京东页无视频字段、1688 是风控页。备选：首选 XiaoAPIS（免费 10 次，约 0.01 元/次），备选 EveryInfra（淘宝 / 天猫 / 京东 / 1688，$0.0024–0.0045/次）；填 XiaoAPIS Key 后本工具改走 XiaoAPIS videoparse 再试。拼多多另缺新鲜 goods_sign 链接（数字 goods_id 已停用）待验证。</li>
+<li><b>淘宝逛逛：未修好（无免登录公开接口）。</b>短链 https://e.tb.cn/h.jna6euP?tk=vpSa667NDTc 先从短链页 JS 的 url 变量取目标地址，contentId 为 461101583343722，识别为逛逛视频不当商品解析。直接验证：短链返回 SPA 空壳、视频页返回登录页、mtop 无签名返回反爬页、旧直链规律实测 HTTP 490 已失效。结论：需服务端代抓 + 登录态，填 Key 也解决不了。</li>
+<li><b>超时规则：</b>所有解析加硬超时——一般接口 30 秒、快手 35 秒，超时必定报失败并自动换下一个接口，全部失败直接显示原因，绝不无限转圈（此前淘宝短链无限显示「正在解析」的问题即由此修复）。</li>
+</ul>
+</details>
+
+<details class="card foldcard">
+<summary id="doubaoTitle">豆包去水印：三种办法</summary>
+<p class="sub">本工具的豆包解析走 BugPk（/api/short_videos?platform=doubao），图片与视频分享链接均已实测通过（见上方实测记录）。本工具<b>不直接调 jiagev.com 的接口</b>：它的 apiBaseUrl 是同源地址，跨域调用返回 Disallowed CORS origin，在工具里调不通；它的 /parse-video 也不支持 video-sharing 链接。下面是完整的三种办法：</p>
+<div class="dbbox"><h3>办法一 · 官方合规路（最稳妥）</h3><p>豆包付费会员在导出设置里有关闭水印的开关：关掉水印开关后再生成 / 导出，拿到的就是无水印文件。这是官方提供的路，不依赖任何第三方解析。</p></div>
+<div class="dbbox"><h3>办法二 · 第三方小程序解析</h3><p>第三方小程序（如「奈斯水印助手」）支持豆包：复制豆包分享链接，粘贴到小程序里解析即可出无水印文件。使用前请确认小程序运营方与隐私说明，只粘贴你本人生成内容的链接。</p></div>
+<div class="dbbox"><h3>办法三 · 开源工具 doubao-nomark（本地处理）</h3><p>开源项目 <b>无印豆包 doubao-nomark</b>（GitHub：ihmily/doubao-nomark），提供网页版 jiagev.com、Edge 扩展、油猴脚本与 Docker API 等形态。原理：从豆包分享链接或聊天页面里挖出服务器上不带水印的原始文件地址，在本地处理、不经第三方服务器中转，也支持国际版 dola.com。网页版请直接打开 jiagev.com 使用（本工具内嵌调用会被它的跨域策略拒绝，见上）。</p></div>
+<p style="font-size:14.5px;margin-top:14px"><b>使用边界：</b>以上办法仅限你本人生成的内容、供个人学习使用。豆包水印同时是 AI 生成内容的标识——《人工智能生成合成内容标识办法》第十条禁止恶意删除、篡改、隐匿 AI 生成合成内容标识；不得删掉标识后冒充真实内容发布。</p>
+</details>
+
+<div class="grid2">
+<section class="card" aria-labelledby="localTitle">
+<h2 id="localTitle">本地裁边处理</h2>
+<p class="sub">视频已经下载到本地、且水印在画面边缘（角标 / 上下黑边区）时，可直接在本机裁掉边缘再导出。文件不上传，全程在本机处理；居中或游走的水印不适用。</p>
+<label class="flabel" for="fileInput">选择本地视频</label>
+<input type="file" id="fileInput" accept="video/*" />
+<div id="localArea" style="display:none;margin-top:14px">
+<video id="localVideo" controls playsinline muted></video>
+<div class="sliders">
+<label>裁顶部 <span id="vTop">0</span>%<input type="range" id="cTop" min="0" max="30" value="0"></label>
+<label>裁底部 <span id="vBottom">0</span>%<input type="range" id="cBottom" min="0" max="30" value="0"></label>
+<label>裁左侧 <span id="vLeft">0</span>%<input type="range" id="cLeft" min="0" max="30" value="0"></label>
+<label>裁右侧 <span id="vRight">0</span>%<input type="range" id="cRight" min="0" max="30" value="0"></label>
+</div>
+<p class="hint" style="margin:0 0 6px">裁后预览（播放原视频时同步刷新）：</p>
+<canvas id="cropCanvas" width="360" height="640"></canvas>
+<div class="row">
+<button class="btn btn-primary" id="exportBtn" type="button">导出裁后视频</button>
+</div>
+<p class="status" id="exportStatus">导出会从头录制到尾，请让视频完整播放一遍；导出文件为 WebM，部分手机相册不认此格式，可在电脑上用剪映等工具转成 MP4。声音会尽量一并录下，个别浏览器只能导出无声版。</p>
+<div class="row" id="downloadRow" style="display:none">
+<a class="btn btn-ghost" id="downloadLink" href="#" download="cropped-video.webm" style="text-decoration:none;display:inline-flex;align-items:center">下载导出文件</a>
+</div>
+</div>
+</section>
+
+<section class="card faqcard" aria-labelledby="faqTitle">
+<h2 id="faqTitle">常见问题</h2>
+<p class="sub">&nbsp;</p>
+<details>
+<summary>解析失败的分类是什么意思？</summary>
+<p>「链接格式不对」：文案里没有可用的 http 链接，或电商链接里提不到商品 ID（只粘了口令、截图或逛逛短链）。「接口不支持」：该平台没有公开解析接口，或接口明确返回不支持此链接。「需要登录」：平台把未登录访问拦在登录墙后，网页端拿不到数据。「私密 / 已删除」：作品不存在或仅自己可见。「平台改接口」：接口有响应但数据结构变了。「接口暂时失效」：跨域限制或临时不可用，可换接口再试。</p>
+</details>
+<details>
+<summary>淘宝链接为什么和抖音链接处理方式不同？</summary>
+<p>淘宝商品与短视频是两套体系，实测结论是：淘宝 / 天猫 / 拼多多 / 京东 / 1688 用 BugPk 解析均返回 400「无法识别平台」，其支持列表里没有电商平台；直接抓商品页也只有登录墙。所以本工具对电商只做识别链接、提取商品 ID（淘宝看 id=、拼多多看 goods_id、京东看商品编号、1688 看 offer ID）与清洗链接，明确标暂不支持。下一步是带 Key 的接口：首选 XiaoAPIS（在上方「API Key」区填入 Key 后，电商解析会自动改走 XiaoAPIS videoparse 再试），备选 EveryInfra。取自己商品的原视频也可走千牛 / 各平台商家中心。另注意 e.tb.cn 短链不一定是商品——先展开短链页、看页面 JS 变量 url 指向哪里：指向逛逛视频则按逛逛处理（见下一条）。</p>
+</details>
+<details>
+<summary>淘宝逛逛视频为什么显示暂不支持？解析为什么不会一直转圈了？</summary>
+<p>逛逛视频页是 SPA，视频数据要走淘宝登录签名的 mtop 接口，纯网页拿不到；本轮直接验证过短链空壳、登录页、mtop 反爬页与旧直链规律失效（HTTP 490）。所以工具识别出逛逛（短链页 JS 的 url 指向 page_guangguanghome、extParams 带 contentId）后直接如实标注暂不支持，并给出下一步：服务端代抓 + 登录态（没有免登录公开接口，填 API Key 也解决不了），或在淘宝 App 里打开原视频。另外，本工具每次解析都有 30 秒硬超时，超时会明确报失败并自动换下一个接口，不会无限显示「正在解析」。</p>
+</details>
+<details>
+<summary>电商图集怎么批量下载？</summary>
+<p>电商平台免 Key 实测解析不通（BugPk 400 无法识别平台、商品页是登录墙），本工具不会凭空生成图集。填入 XiaoAPIS Key 后电商改走 XiaoAPIS videoparse，若返回图集，结果区会逐张列出并提供「批量下载全部图片」。其他已实测平台（如豆包图片、小红书图文、TikTok 图集）解析到图集时同样会逐张列出并可批量下载。</p>
+</details>
+<details>
+<summary>豆包怎么解析？为什么工具不直接调 jiagev.com？</summary>
+<p>豆包已实测可解析：本工具走 BugPk（/api/short_videos?platform=doubao），图片 thread 与视频 video-sharing 链接都返回无水印直链（视频直链含 lr=unwatermarked）。不调 jiagev.com 是因为它的 apiBaseUrl 是同源地址，跨域返回 Disallowed CORS origin，工具里调不通，且其 /parse-video 不支持 video-sharing 链接。豆包的另外两种办法（付费会员关水印开关、第三方小程序、无印豆包 doubao-nomark）见上方豆包专区；仅限本人生成、个人学习使用，不得恶意删除 AI 生成内容标识用于发布。</p>
+</details>
+<details>
+<summary>YouTube / Instagram 的直链为什么要马上下载？</summary>
+<p>YouTube 与 Instagram / Facebook / X 走 Cobalt 社区实例：YouTube 的 tunnel 直链带 exp / sig 签名，约 15 分钟有效，过期就打不开，拿到请立即下载或播放，不要收藏链接久存；该链接用 HEAD 请求会返回 404，要用 GET 打开 / 下载（本工具的预览与下载按钮都是 GET）。Cobalt 只返回直链和文件名，不返回标题 / 作者 / 封面——YouTube 的标题作者封面由 oEmbed 补，Instagram / Facebook 就只有直链 + 文件名，页面如实显示不编造；X 另用 vxTwitter 补作者、文案、封面与时长。清晰度按 Cobalt 返回的文件名如实标注（请求 720p 也可能只回 240p）。</p>
+</details>
+<details>
+<summary>API Key 填在哪里？安全吗？</summary>
+<p>在上方「API Key」区填入 XiaoAPIS 的 Key 并保存。Key 只保存在这台设备的浏览器 localStorage 里，不经过本工具的任何服务器，清除按钮可随时删掉；解析微博 / 西瓜 / 电商时，Key 仅随请求发给 XiaoAPIS 接口本身用来计费。没有 Key 时这些平台按实测结论标暂不支持，不会假装解析。</p>
+</details>
+<details>
+<summary>解析别人的视频再发布可以吗？</summary>
+<p>不可以。未经授权去除水印并搬运、商用他人的作品可能构成侵权；本工具只服务于你自己的作品与已授权素材。</p>
+</details>
+</section>
+</div>
+
+<footer>仅限本人或已授权作品</footer>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+"use strict";
+/* status: full=已实测可解析 partial=部分通过(仅元数据) idonly=仅识别 no=暂不支持 */
+var G_VIDEO="短视频 / 内容平台", G_OVER="海外平台", G_ECOM="电商平台（需 Key · 暂不支持）", G_OTHER="其他平台";
+var PLATFORMS=[
+{key:"shipinhao",name:"微信视频号",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过（清单第一位）：第一接口 BugPk 视频号专用接口 /api/wxsph，失败再走通用接口 /api/short_videos。识别 weixin.qq.com/sph、channels.weixin.qq.com、mp.weixin.qq.com 的视频号链接。实测 https://weixin.qq.com/sph/AnjnoyNdwp 返回 code 200：标题「PHP2Shell」、作者「学术蒟蒻」，封面与无水印直链均有（接口未返回时长字段时页面如实显示未提供）。成功后显示封面、标题、作者、时长、无水印直链，可预览、下载、复制。不用 api.xiaotuo.net/wxsph 做接口：它需要 API Key，实测返回 401「apikey 为空」。",
+domains:["weixin.qq.com","channels.weixin.qq.com","mp.weixin.qq.com","finder.video.qq.com"],short:[],
+patterns:[/\/sph\/([A-Za-z0-9_-]{6,})/,/exportId=([A-Za-z0-9_-]{6,})/,/\/feed\/([A-Za-z0-9_-]{6,})/],
+steps:["打开微信 → 视频号 → 个人主页，确认是本人发布的视频。","电脑端打开视频号助手，同一微信扫码登录后在「动态管理」里找到它。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"douyin",name:"抖音",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过：第一接口 BugPk 抖音专用接口 /api/douyin，失败换通用接口 /api/short_videos 与 tikwm。实测 https://v.douyin.com/pY8c3m88bVE/ 返回 code 200：作者「小阳爆爆」、时长 12.748 秒、清晰度 original（原画）、文件大小 1.51MB，无水印直链、封面与音乐均有。整段分享文案可直接粘贴，短链不用先展开。",
+domains:["douyin.com","iesdouyin.com"],short:["v.douyin.com"],
+patterns:[/\/video\/(\d{6,})/,/modal_id=(\d{6,})/,/\/note\/(\d{6,})/,/\/share\/video\/(\d{6,})/],
+steps:["打开抖音 App → 我 → 作品，确认是本人账号发布的视频。","电脑端打开抖音创作者中心，用同一账号登录，在「作品管理」里找到该作品。","若源文件还在手机相册或剪映草稿里，优先用源文件——那就是无水印原片。"]},
+{key:"kuaishou",name:"快手",group:G_VIDEO,status:"full",badge:"已实测可解析 · 慢",
+desc:"已实测通过（慢）：第一接口 BugPk 快手专用接口 /api/ksjx，硬超时 35 秒，解析时显示「正在解析快手，请稍等」，超时 / 失败自动重试一次再换通用接口。实测 https://v.kuaishou.com/KDyLwfdZ 返回 code 200：作者「人民日报」、时长 30 秒、原画，无水印直链与封面均有；但该接口普遍慢，旧链接曾超时，所以不保证秒出。成功后显示预览、复制无水印链接、保存到手机、复制封面、保存封面、下载通道二、复制标题文案。",
+domains:["kuaishou.com","chenzhongtech.com"],short:["v.kuaishou.com"],
+patterns:[/\/short-video\/([A-Za-z0-9_-]{6,})/,/photoId=([A-Za-z0-9_-]{6,})/,/\/photo\/([A-Za-z0-9_-]{6,})/],
+steps:["打开快手 App → 我 → 作品，确认是本人发布的视频。","电脑端打开快手创作者服务平台，同一账号登录后在作品列表里管理该作品。","优先使用相册 / 剪映里保留的源文件，即为无水印原片。"]},
+{key:"bilibili",name:"哔哩哔哩",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过：第一接口 BugPk B站专用接口 /api/bilibili，失败换通用接口。实测 BV1Y7Ye6vELa 返回 code 200：作者「瞬鸽鸽」，标题、封面与播放直链均有。注：B站官方接口 api.bilibili.com 同一条实测返回 HTTP 412 风控拦截，故不走官方接口当主通道。",
+domains:["bilibili.com"],short:["b23.tv"],
+patterns:[/\/(BV[A-Za-z0-9]{8,})/,/\/av(\d{3,})/,/video\/(BV[A-Za-z0-9]{8,})/],
+steps:["电脑端打开哔哩哔哩创作中心，登录投稿账号。","进入「稿件管理」找到该视频；投稿时保留的源文件即为无水印原片。","短链 b23.tv 需先展开成长链接才能提取 BV 号。"]},
+{key:"tiktok",name:"TikTok",group:G_OVER,status:"full",badge:"已实测可解析",
+desc:"已实测通过：tikwm 与 BugPk 通用接口都通过。实测返回无水印直链、封面、标题、作者、时长与音乐。第一接口 BugPk 通用接口 /api/short_videos，第二接口 tikwm，失败自动切换。",
+domains:["tiktok.com"],short:["vm.tiktok.com","vt.tiktok.com"],
+patterns:[/\/video\/(\d{6,})/,/@[^/]+\/video\/(\d{6,})/],
+steps:["Open TikTok → Profile, confirm the video is yours.","On desktop, open TikTok Studio with the same account to manage the post.","Keep your original project/export file — that is the clean master without watermark."]},
+{key:"doubao",name:"豆包",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过：走 BugPk /api/short_videos?platform=doubao，不调 jiagev.com（原因见下方豆包专区）。图片实测 https://www.doubao.com/thread/aef4c7a4c78c2 返回标题「画一只狗」、作者「一颗芝士芒芒」、4 张 2048 图；视频实测 video-sharing 链接返回标题「随便生成一个小狗视频」，无水印直链含 lr=unwatermarked。仅限本人生成的内容、个人学习使用。",
+domains:["doubao.com","dola.com"],short:[],
+patterns:[/\/thread\/([A-Za-z0-9]{6,})/,/video_id=([A-Za-z0-9_-]{6,})/,/share_id=(\d{6,})/],
+steps:["确认内容是你在豆包里自己生成的，仅供个人学习使用。","官方合规路：豆包付费会员在导出设置里关闭水印开关后导出。","本工具走 BugPk 解析分享链接；也可看下方豆包专区的另外两种办法。"]},
+{key:"toutiao",name:"今日头条",group:G_VIDEO,status:"full",badge:"已实测可解析 · 新鲜视频",
+desc:"已实测通过（新鲜视频）：BugPk 头条专用接口 /api/toutiao 对新鲜视频返回无水印直链（url 含 lr=unwatermarked），并有 video_backup 720p+480p 备选清晰度，实测两条新鲜视频均出直链、下载验证为真 mp4。注意：旧视频若播放地址已失效，接口返回 url=null，本工具把 url 为空当作失败并提示「该视频播放地址已失效，请换新链接」；其 music.url 只是纯音频 M4A，只标「仅音频」降级，不当视频。头条文章链接实测返回空数据，不算通过。",
+domains:["toutiao.com","i.snssdk.com"],short:["m.toutiao.com"],
+patterns:[/\/video\/(\d{6,})/,/\/article\/(\d{6,})/,/group\/(\d{6,})/,/\/a(\d{6,})/],
+steps:["打开今日头条 App → 我的 → 作品，确认是本人发布的内容。","电脑端打开头条号后台，同一账号登录后在「作品管理」里找到它。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"youtube",name:"YouTube",group:G_OVER,status:"full",badge:"已实测可解析 · Cobalt",
+desc:"已实测通过：走 Cobalt 社区实例（POST https://api.cobalt.liubquanti.click/，body 带 videoQuality=720），实测 jNQXAC9IVRw 出 240p、eOBvy1pLYNc 出 720p mp4（tunnel 直链），下载验证为真 mp4。官方 api.cobalt.tools 需 Turnstile JWT 且已下线 YouTube，不用。注意：tunnel 链接带 exp/sig 约 15 分钟有效，拿到请立即下载 / 播放，不要久存；该链接 HEAD 会返回 404，要用 GET 打开 / 下载。清晰度按 Cobalt 返回的 filename 如实显示（请求 720p 也可能只回 240p）。标题 / 作者 / 封面由官方 oEmbed 补充；Cobalt 失败时退回 oEmbed 只有元数据。",
+domains:["youtube.com","youtu.be"],short:["youtu.be"],
+patterns:[/[?&]v=([A-Za-z0-9_-]{6,})/,/youtu\.be\/([A-Za-z0-9_-]{6,})/,/\/shorts\/([A-Za-z0-9_-]{6,})/,/\/live\/([A-Za-z0-9_-]{6,})/],
+steps:["打开 YouTube Studio，登录发布该视频的频道账号。","在「内容」里找到该视频；你上传的源文件即为无水印原片。","若开启了下载权限，可在 Studio 中下载自己频道的 MP4 版本。"]},
+{key:"xhs",name:"小红书",group:G_VIDEO,status:"full",badge:"已实测可解析 · 图文（视频待测）",
+desc:"已实测通过（图文）：BugPk 小红书专用接口 /api/xhsjx 对新鲜 xiaohongshu.com/explore 链接实测 code 200、type=image、images 图集有。此前失败的根因是旧 xhslink 分享链接过期（xsec_token 有时效），不是接口不支持。本工具会把 rednote.com/discovery/item/<id> 改写为 xiaohongshu.com/explore/<id> 再解析（BugPk 不认 rednote 域名，实测 404）；解析失败时请从小红书 App 重新复制最新链接再试。视频笔记的无水印直链待验证（待测），不冒充已通。",
+domains:["xiaohongshu.com","rednote.com"],short:["xhslink.com","xhslink.cn"],
+patterns:[/\/explore\/([A-Za-z0-9]{8,})/,/\/discovery\/item\/([A-Za-z0-9]{8,})/,/\/item\/([A-Za-z0-9]{8,})/],
+steps:["打开小红书 App → 我 → 笔记，确认是本人发布的视频笔记。","电脑端打开小红书创作服务平台，同一账号登录后在「笔记管理」里找到它。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"weibo",name:"微博",group:G_VIDEO,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,
+desc:"暂不支持（需 Key）：BugPk platform=weibo 对新鲜链接实测均返回 code 404「无法从 URL 中提取视频 ID」——weibo.com/2/detail、t.cn 短链、m.weibo.cn 四种形态全军覆没，其 ID 提取不支持当前分享形态，上游公开接口又需登录，确认不可用。下一步：填入 XiaoAPIS Key（xiaoapis.com 注册领 Key，免费 10 次、约 0.01 元/次）后，本工具改走 XiaoAPIS videoparse 再试；或按下方正规入口取回源文件。",
+domains:["weibo.com","weibo.cn","video.weibo.com"],short:["t.cn"],
+patterns:[/\/tv\/show\/([A-Za-z0-9:_-]{6,})/,/weibo\.com\/(\d{5,}\/[A-Za-z0-9]{6,})/],
+steps:["打开微博 App → 我 → 视频，确认是本人发布的视频。","电脑端登录微博后进入个人主页的视频列表管理该作品。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"xigua",name:"西瓜视频",group:G_VIDEO,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,
+desc:"暂不支持（需 Key）：BugPk platform=xigua 对新鲜链接（2026-11-08 的视频）与旧链实测均返回 code 404「未解析到视频数据」，新鲜旧链同错，排除链接过期，确认不可用。下一步：填入 XiaoAPIS Key 后本工具改走 XiaoAPIS videoparse 再试；或用 DouParse（qiaiwan.top/account 注册领 Key，每天 3 次免费，支持西瓜）。",
+domains:["ixigua.com"],short:[],
+patterns:[/ixigua\.com\/(\d{8,})/,/\/(\d{10,})/],
+steps:["打开西瓜视频 App → 我的 → 作品，确认是本人发布的视频。","电脑端打开西瓜创作平台，同一账号登录后在作品管理里找到它。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"weishi",name:"微视",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过：BugPk /api/short_videos?platform=weishi 对存活 feed 返回 code 200——实测 feed 76EaWNkEF1IqtfYVH 标题 / 封面 / 直链齐全，直链 HEAD 200 video/mp4、时长 8.06 秒、540×960。此前测过的两条 feed 返回 404 是内容已下架 / 过期，不是接口不支持；遇到 404 请换一条存活的微视链接再试。",
+domains:["weishi.qq.com","h5.weishi.qq.com"],short:[],
+patterns:[/feed\/([A-Za-z0-9]{8,})/,/[?&]id=([A-Za-z0-9]{8,})/,/weishi\.qq\.com\/([A-Za-z0-9]{8,})/],
+steps:["打开微视 App → 我 → 作品，确认是本人发布的视频。","优先使用发布时保留在相册 / 剪映里的源文件，即为无水印原片。"]},
+{key:"pipixia",name:"皮皮虾",group:G_VIDEO,status:"full",badge:"已实测可解析",
+desc:"已实测通过（2026-12-03）：第一接口 BugPk 皮皮虾专用接口 /api/short_videos?platform=pipixia，失败换通用接口 /api/short_videos。识别 h5.pipix.com、pipix.com 的分享链接。实测 https://h5.pipix.com/s/88sy3J8ausc/ 返回 code 200：作者「虾子妹」，封面与无水印直链均有（该条标题字段为空，页面如实显示未提供）；整段下载验证为真 mp4，1.1MB、540×952、9.9 秒，抽帧无可见水印。成功后显示封面、作者、无水印直链，可预览、下载、复制。",
+domains:["pipix.com"],short:[],
+patterns:[/\/s\/([A-Za-z0-9_-]{6,})/,/\/item\/(\d{6,})/],
+steps:["打开皮皮虾 App → 我 → 作品，确认是本人发布或已获授权的视频。","优先使用发布时保留在相册里的源文件，即为无水印原片。"]},
+{key:"instagram",name:"Instagram",group:G_OVER,status:"full",badge:"已实测可解析 · 仅直链",
+desc:"已实测通过（仅直链）：BugPk 不支持 Instagram（400 无法识别平台），改走 Cobalt v11 社区实例——主用 api.cobalt.liubquanti.click、备用 rue-cobalt.xenon.zone、再备 cobaltapi.cjs.nz，单实例 15 秒超时、空响应重试、多实例轮询；实测 Reel DfNSMrGD9pW 返回 cdninstagram mp4 直链（HEAD 200 video/mp4）。需 Turnstile 的官方 / squair / kittycat 系实例已排除。Cobalt 只返回 status / url / filename，没有标题 / 作者 / 封面，页面如实只显示直链 + 文件名，不编造。",
+domains:["instagram.com"],short:[],
+patterns:[/\/(?:reel|reels|p)\/([A-Za-z0-9_-]{6,})/],
+steps:["打开 Instagram → 个人主页，确认是本人发布的 Reel。","在发布时保留的草稿 / 相机胶卷源文件即为无水印原片。","可用 Meta 创作者工具管理自己账号的内容。"]},
+{key:"facebook",name:"Facebook",group:G_OVER,status:"full",badge:"已实测可解析 · 仅直链",
+desc:"已实测通过（仅直链）：同 Instagram 走 Cobalt v11 多实例轮询（主用 liubquanti，备用 xenon、cjs.nz，单实例 15 秒超时、空响应重试）；实测 facebook.com/reel/971876455699598 返回 fbcdn mp4 直链（720p，HEAD 200 video/mp4）。Cobalt 只返回直链与文件名，无标题 / 作者 / 封面，页面如实显示，不编造。",
+domains:["facebook.com","fb.watch"],short:["fb.watch"],
+patterns:[/\/videos\/(\d{5,})/,/\/watch\/?\?v=(\d{5,})/,/fb\.watch\/([A-Za-z0-9_-]{5,})/,/\/reel\/(\d{5,})/],
+steps:["打开 Facebook → 个人主页 / 创作者工作室，确认是本人发布的视频。","在创作者工作室的「内容」里管理该视频。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"x",name:"X（原 Twitter）",group:G_OVER,status:"full",badge:"已实测可解析 · 直链+元数据",
+desc:"已实测通过：Cobalt 多实例轮询取直链（实测 SpaceX 推文 2121715216597827756 返回 video.twimg.com mp4 直链，HEAD 200 video/mp4），并叠加免 Key 的 vxTwitter（api.vxtwitter.com/{user}/status/{id}）补作者、文案、封面、时长并校验 hasMedia，fxTwitter 作备用。Cobalt 本身不返回标题 / 作者 / 封面，元数据全部来自 vxTwitter。",
+domains:["x.com","twitter.com"],short:[],
+patterns:[/\/status\/(\d{8,})/],
+steps:["打开 X → 个人主页，确认是本人发布的推文视频。","优先使用发布时保留的源文件，即为无水印原片。"]},
+{key:"guangguang",name:"淘宝逛逛视频",group:G_VIDEO,status:"no",badge:"暂不支持 · 需服务端代抓",unsupported:true,guangguang:true,idLabel:"内容 ID（contentId）",
+desc:"暂不支持：淘宝 e.tb.cn 短链会先展开短链页，从页面 JS 的 url 变量取出目标地址、从 extParams 取 contentId 识别——如 https://e.tb.cn/h.jna6euP?tk=vpSa667NDTc 的 contentId 是 461101583343722，目标指向逛逛视频页，是逛逛视频不是商品，不当商品解析。本轮直接验证：短链返回 SPA 空壳、视频页返回登录页、mtop 无签名返回反爬页、旧直链规律实测 HTTP 490 已失效、淘宝开放平台只有逛逛内容上传 API 无读接口。结论：无免登录公开接口，需服务端代抓 + 登录态，填 API Key 也解决不了。下一步：在淘宝 App 里打开原视频保存，或等服务端代抓方案。",
+domains:[],short:[],
+patterns:[/contentId["'=:]+(\d{9,})/,/[?&]contentId=(\d{9,})/],
+steps:["这条是淘宝逛逛视频，不是商品，主图 / 详情视频那套商品入口不适用。","下一步一：服务端代抓 + 登录态——用已登录淘宝账号的浏览器 / 手机代抓逛逛数据（需 x-sign 签名）；没有免登录公开接口，填 Key 也解决不了。","下一步二：在淘宝 App 里打开原视频——把短链粘到淘宝 App 打开；视频是你本人发布的，可在 App 内保存 / 导出原文件。"]},
+{key:"taobao",name:"淘宝商品",group:G_ECOM,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,ecom:true,idLabel:"商品 ID",
+desc:"暂不支持（需 Key）：BugPk 实测 code 400「无法识别平台」，支持列表里没有淘宝；直接抓商品页只回 5KB 登录墙，纯网页拿不到主图视频。备选：首选 XiaoAPIS（xiaoapis.com 注册领 Key，免费 10 次、约 0.01 元/次）——在上方填入 Key 后，本工具改走 XiaoAPIS videoparse 再试；备选 EveryInfra（淘宝 / 天猫 / 京东 / 1688，$0.0024–0.0045/次，但其淘宝 video_url 官方注明通常为空）。Vnil 本轮官网与 API 均无响应、疑似已死，不接。注意 e.tb.cn 短链先按短链页 JS 的 url 变量分类，指向逛逛的按「淘宝逛逛视频」处理（见上一条），不当商品解析。取自己商品的原视频也可走千牛 / 卖家中心。",
+domains:["taobao.com"],short:["e.tb.cn","m.tb.cn"],
+patterns:[/[?&]id=(\d{6,})/,/item\/(\d{6,})/,/itemId=(\d{6,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取原视频：打开千牛 / 淘宝卖家中心 → 商品管理 → 编辑该商品，主图视频与详情视频的源文件在那里重新下载。","买家自用：优先使用下单时保存的源文件。"]},
+{key:"tmall",name:"天猫",group:G_ECOM,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,ecom:true,idLabel:"商品 ID",
+desc:"暂不支持（需 Key）：与淘宝同因——BugPk 实测 code 400「无法识别平台」，支持列表里没有天猫，商品页有登录墙。备选同淘宝：首选 XiaoAPIS（填 Key 后本工具改走 XiaoAPIS videoparse 再试），备选 EveryInfra。只识别链接、提商品 ID、清洗链接。",
+domains:["tmall.com"],short:["e.tb.cn"],
+patterns:[/[?&]id=(\d{6,})/,/item\/(\d{6,})/,/itemId=(\d{6,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取原视频：天猫商家中心 → 商品管理 → 编辑该商品，重新下载主图 / 详情视频源文件。"]},
+{key:"pdd",name:"拼多多",group:G_ECOM,status:"no",badge:"暂不支持 · 需 Key + 新鲜链接",unsupported:true,xiaoapis:true,ecom:true,idLabel:"商品 ID（goods_id）",
+desc:"暂不支持（需 Key + 新鲜链接）：BugPk 实测 code 400「无法识别平台」；EveryInfra 目录根本没有拼多多平台；且拼多多数字 goods_id 已停用，本轮未找到新鲜真实的 goods_sign 链接，待验证。下一步：填入 XiaoAPIS Key 后本工具改走 XiaoAPIS videoparse 再试，并请提供一条新鲜的带 goods_sign 的拼多多链接。只识别链接、提 goods_id、清洗链接。",
+domains:["pinduoduo.com","yangkeduo.com"],short:["p.pinduoduo.com"],
+patterns:[/goods_id=(\d{6,})/,/goodsId=(\d{6,})/,/\/goods\/(\d{6,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取原视频：拼多多商家后台 → 商品管理 → 编辑该商品，重新下载主图 / 详情视频源文件。"]},
+{key:"jd",name:"京东",group:G_ECOM,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,ecom:true,idLabel:"商品 ID（SKU）",
+desc:"暂不支持（需 Key）：BugPk 实测 code 400「无法识别平台」；直接抓京东商品页 39KB 无 .mp4 / videoUrl。备选：首选 XiaoAPIS（填 Key 后本工具改走 XiaoAPIS videoparse 再试），备选 EveryInfra（京东 $0.0024–0.0045/次，但其京东接口无视频字段）。只识别链接、提商品编号、清洗链接。",
+domains:["jd.com"],short:["3.cn","u.jd.com"],
+patterns:[/item\.jd\.com\/(\d{5,})\.html/,/\/product\/(\d{5,})/,/[?&]sku=(\d{5,})/,/wareId=(\d{5,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取原视频：京东商家后台（京麦）→ 商品管理 → 编辑该商品，重新下载主图 / 详情视频源文件。"]},
+{key:"ali1688",name:"1688",group:G_ECOM,status:"no",badge:"暂不支持 · 需 Key",unsupported:true,xiaoapis:true,ecom:true,idLabel:"商品 ID（offer ID）",
+desc:"暂不支持（需 Key）：BugPk 实测 code 400「无法识别平台」；直接抓 1688 商品页只回 2KB 风控拦截页。备选：首选 XiaoAPIS（填 Key 后本工具改走 XiaoAPIS videoparse 再试），备选 EveryInfra（1688 在其支持列表内）。只识别链接、提 offer ID、清洗链接。",
+domains:["1688.com"],short:[],
+patterns:[/\/offer\/(\d{6,})\.html/,/offerId=(\d{6,})/,/[?&]offer_id=(\d{6,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取原视频：1688 商家后台 → 商品管理 → 编辑该商品，重新下载主图 / 详情视频源文件。"]},
+{key:"vipshop",name:"唯品会",group:G_ECOM,status:"idonly",badge:"仅识别",ecom:true,idLabel:"商品 ID",
+desc:"仅识别：能认链接、提取商品 ID、清洗链接。唯品会商品数据只在 App / 登录态页面里，无公开页面通道可抓主图视频与图集，故不标商品解析；取素材走唯品会商家后台。",
+domains:["vip.com","vipshop.com"],short:[],
+patterns:[/detail-(\d+)-(\d+)\.html/,/[?&](?:goodsId|productId|goods_id)=(\d{5,})/,/\/detail\/(\d{5,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","卖家取素材：唯品会商家后台 → 商品管理里重新下载主图与视频源文件。"]},
+{key:"kaola",name:"考拉海购",group:G_ECOM,status:"idonly",badge:"仅识别",ecom:true,idLabel:"商品 ID",
+desc:"仅识别：能认链接、提取商品 ID、清洗链接。考拉商品页无可匿名抓取的公开通道，主图视频与图集需登录后查看，故不标商品解析。",
+domains:["kaola.com"],short:[],
+patterns:[/\/product\/(\d{5,})/,/[?&](?:goodsId|productId|id)=(\d{5,})/],
+steps:["确认商品是你自己店铺或已获授权的商品。","在考拉 App / 商家后台打开该商品，重新保存主图与视频源文件。"]},
+{key:"etao",name:"一淘",group:G_ECOM,status:"idonly",badge:"仅识别",ecom:true,idLabel:"商品 ID",
+desc:"仅识别：能认链接、清洗链接。一淘是导购聚合页，本身不托管商品视频，视频在淘宝 / 天猫商品页里；而淘宝 / 天猫商品本身实测暂不支持解析（见上）。",
+domains:["etao.com"],short:[],
+patterns:[/[?&]id=(\d{6,})/],
+steps:["在一淘页面里点进商品，打开淘宝 / 天猫的商品详情页。","商品原视频请在千牛 / 商家中心里重新下载源文件。"]},
+{key:"meipai",name:"美拍",group:G_OTHER,status:"no",badge:"暂不支持",unsupported:true,
+desc:"暂不支持：美拍没有公开的分享解析接口，作品数据只在 App 内，故无法通过链接解析。视频是你本人发布的，请在美拍 App 作品页保存原文件。",
+domains:["meipai.com"],short:[],
+patterns:[/\/media\/(\d{5,})/],
+steps:["打开美拍 App → 我 → 作品，确认是本人发布的视频。","在作品页直接保存 / 导出原文件。"]},
+{key:"oasis",name:"绿洲",group:G_OTHER,status:"no",badge:"暂不支持",unsupported:true,
+desc:"暂不支持：绿洲（微博旗下）已停止运营，分享链接与接口均已失效，无法解析。如视频是你的，请使用发布时保留的源文件。",
+domains:["oasis.weibo.cn","weibo.cn"],short:[],
+patterns:[/oasis[^]*?(\d{6,})/],
+steps:["绿洲已停运，历史链接无法再打开。","请使用发布时保留在相册里的源文件。"]},
+{key:"meitu",name:"美图秀秀",group:G_OTHER,status:"no",badge:"暂不支持",unsupported:true,
+desc:"暂不支持：美图秀秀的社区作品没有公开链接解析接口，分享多为图片且带登录校验，无法通过链接取原图 / 原视频。请在 App 内导出你自己的作品。",
+domains:["meitu.com","xiuxiu.meitu.com"],short:[],
+patterns:[],
+steps:["打开美图秀秀 App → 我 → 作品 / 草稿。","在 App 内把你自己的作品导出为原文件。"]}
+];
+
+var GENERIC_STEPS=["确认该视频是你本人发布或已获授权的作品。","到对应平台的创作者中心 / 个人主页，用发布账号登录管理该作品。","优先使用发布时保留的源文件，即为无水印原片。"];
+
+var $=function(id){return document.getElementById(id);};
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2400);}
+function copyText(txt,okMsg){
+function done(){toast(okMsg||"已复制");}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback();});}else{fallback();}
+function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done();}catch(e){toast("复制失败，请长按链接手动复制");}document.body.removeChild(ta);}
+}
+function extractUrls(text){
+var m=text.match(/https?:\/\/[^\s，。；、"'<>《》]+/gi)||[];
+return m.map(function(u){return u.replace(/[)\].,;!?]+$/,"");});
+}
+function hostOf(url){try{return new URL(url).hostname.toLowerCase();}catch(e){return "";}}
+function platformByKey(key){for(var i=0;i<PLATFORMS.length;i++){if(PLATFORMS[i].key===key)return PLATFORMS[i];}return null;}
+function detect(url){
+/* 逛逛优先：长链接本身带 guangguang / contentId 时直接判逛逛，不能被淘宝商品域名抢走 */
+if(isGuangguangUrl(url))return platformByKey("guangguang");
+var h=hostOf(url);if(!h)return null;
+for(var i=0;i<PLATFORMS.length;i++){var p=PLATFORMS[i];
+if(p.key==="guangguang")continue;
+var all=p.domains.concat(p.short||[]);
+for(var j=0;j<all.length;j++){if(h===all[j]||h.endsWith("."+all[j]))return p;}
+}
+return null;
+}
+function isShort(url,p){
+if(!p||!p.short)return false;var h=hostOf(url);
+return p.short.some(function(s){return h===s||h.endsWith("."+s);});
+}
+function extractId(url,p){
+if(!p)return "";
+if(p.key==="guangguang"){var cid=extractContentId(url);if(cid)return cid;}
+for(var i=0;i<p.patterns.length;i++){var m=url.match(p.patterns[i]);if(m){for(var k=1;k<m.length;k++){if(m[k])return m[k];}}}
+if(p.key==="guangguang")return extractContentId(safeDecode(url));
+return "";
+}
+var TRACK_PARAMS=["utm_source","utm_medium","utm_campaign","utm_term","utm_content","spm","from","share_source","share_medium","share_plat","share_session_id","share_tag","share_token","timestamp","from_spmid","vd_source","refer_flag","scene","subscene","enter_from","enter_method","previous_page","request_id","msToken","a_bogus","web_id","u_code","did","iid","device_id","app_aweme_id","life_share_ext","ug_share_id"];
+function cleanUrl(url){
+try{var u=new URL(url);
+var keys=[];u.searchParams.forEach(function(v,k){keys.push(k);});
+keys.forEach(function(k){var lk=k.toLowerCase();
+if(TRACK_PARAMS.indexOf(k)>-1||lk.indexOf("utm_")===0||lk==="from"||lk.indexOf("share")===0){u.searchParams.delete(k);}});
+return u.toString();
+}catch(e){return url;}
+}
+function fmtDur(sec){
+sec=+sec||0;if(!sec)return "—";
+if(sec<60){var v=Math.round(sec*10)/10;return (v%1===0?String(v):v.toFixed(1))+" 秒";}
+sec=Math.round(sec);
+var m=Math.floor(sec/60),s=sec%60,h=Math.floor(m/60);
+if(h>0)return h+"小时"+(m%60)+"分"+s+"秒";
+return m+"分"+(s<10?"0":"")+s+"秒";
+}
+function fail(code,msg){var e=new Error(msg||code);e.code=code;return e;}
+var REASONS={
+format:"链接里提取不到作品 / 商品 ID。电商链接请粘商品详情页链接（淘宝、天猫带 id=数字，拼多多带 goods_id，京东为 item.jd.com/数字.html，1688 为 offer/数字.html）；只有口令、截图或逛逛短链时先在 App 里打开商品页再复制链接。",
+invalid:"没有提取到可用的 http 链接，或链接格式已损坏。",
+unsupported:"该平台没有公开的链接解析接口，本工具不会假装能解析。",
+login:"平台把未登录的网页访问拦在登录墙后，拿不到作品 / 商品数据。先在对应 App 或浏览器里登录并打开该页面，再复制链接重试；或按下方正规入口取回你自己的原片。",
+priv:"接口返回作品不存在，常见于仅自己可见、已删除或需要登录才能查看的作品。",
+changed:"接口有响应，但返回的数据结构与预期不一致，旧通道已失效，可换一个接口再试。",
+temp:"平台限制了网页端跨域调用，或接口临时不可用。可以换一个接口再试，或稍后再试。",
+noapi:"该平台没有面向网页开放的官方解析接口，无法在本页直接取回直链。",
+cors:"该平台禁止网页端跨域调用且无官方令牌通道，浏览器里调不通其接口。",
+timeout:"该接口在硬超时内没有返回结果（一般接口 30 秒、快手 35 秒），已判定超时失败并停止等待（不会无限转圈）。可以自动换下一个接口，或稍后重试。",
+guangguang:"这条淘宝短链指向的是淘宝逛逛视频，不是商品详情。逛逛视频页是 SPA，视频数据走淘宝登录签名的 mtop 接口；本轮验证无免登录公开接口（短链空壳 / 登录页 / mtop 反爬 / 旧直链规律 HTTP 490 已失效），故淘宝逛逛暂不支持。下一步：服务端代抓 + 登录态，或在淘宝 App 里打开原视频。"
+};
+function fetchWithTimeout(url,ms){
+var ctrl=("AbortController" in window)?new AbortController():null;
+var t=setTimeout(function(){if(ctrl)ctrl.abort();},ms||9000);
+return fetch(url,{signal:ctrl?ctrl.signal:undefined,referrerPolicy:"no-referrer"}).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});
+}
+/* 硬超时：一般接口 30 秒、快手 35 秒（per-channel timeoutMs），超时必定以 timeout 失败结束，绝不无限等待 */
+var HARD_TIMEOUT_MS=30000;
+function withHardTimeout(promise,ms,label){
+var limit=ms||HARD_TIMEOUT_MS;
+var timer=null;
+var timeoutPromise=new Promise(function(resolve,reject){
+timer=setTimeout(function(){reject(fail("timeout",(label||"该接口")+" 超时："+(limit/1000)+" 秒内未返回结果，已停止等待并判定失败。"));},limit);
+});
+return Promise.race([Promise.resolve(promise),timeoutPromise]).then(function(v){clearTimeout(timer);return v;},function(e){clearTimeout(timer);throw e;});
+}
+function safeDecode(s){if(!s)return "";var out=String(s);for(var i=0;i<3;i++){try{var d=decodeURIComponent(out);if(d===out)break;out=d;}catch(e){break;}}return out;}
+/* 淘宝逛逛识别：目标地址含 guangguang / page_guangguanghome / tnode 视频页，或带 contentId */
+function isGuangguangUrl(url){
+if(!url)return false;
+var d=safeDecode(url);
+if(/page_guangguanghome/i.test(d))return true;
+if(/guangguang/i.test(d)&&/video|contentId/i.test(d))return true;
+if(/tnode\/web\/index/i.test(d)&&/tabid=video/i.test(d))return true;
+if(/[?&]contentId=\d{9,}/.test(d))return true;
+if(/extParams/i.test(d)&&/contentId/i.test(d))return true;
+return false;
+}
+function extractContentId(text){
+if(!text)return "";
+var d=safeDecode(text);
+var m=d.match(/contentId["']?\s*[:=]\s*["']?(\d{9,})/)||String(text).match(/contentId%22%3A%22(\d{9,})/)||String(text).match(/contentId["']?\s*[:=]\s*["']?(\d{9,})/);
+return m?m[1]:"";
+}
+/* 从淘宝短链页 HTML 里取 JS 变量 url 与 extParams.contentId（短链页实测结构：var url = 'https://web.m.taobao.com/...&extParams=%7B%22contentId%22%3A%22...%22%7D'） */
+function parseTbShortHtml(html){
+if(!html)return null;
+var target="";
+var m=html.match(/var\s+url\s*=\s*'([^']+)'/)||html.match(/var\s+url\s*=\s*"([^"]+)"/)||html.match(/["']url["']\s*:\s*["'](https?:[^"']+)["']/);
+if(m)target=m[1];
+var cid=extractContentId(target)||extractContentId(html);
+var pid="";
+if(target){var pm=safeDecode(target).match(/[?&]id=(\d{6,})/)||target.match(/[?&]id=(\d{6,})/);if(pm)pid=pm[1];}
+if(!target&&!cid)return null;
+return {targetUrl:target,contentId:cid,productId:pid,isGuangguang:!!(cid||isGuangguangUrl(target))&&(isGuangguangUrl(target)||!!cid)};
+}
+/* 已实测的淘宝短链兜底（2026-11-26 直接抓取 e.tb.cn 短链页核对：var url 与 extParams.contentId 原文）；仅当页面通道抓不到时用这一条确切短码兜底，不套用到其他短链 */
+var KNOWN_TB_SHORT={"h.jna6euP":{targetUrl:"https://web.m.taobao.com/app/tnode/web/index?tnode=page_guangguanghome&tabid=video&extParams=%7B%22contentId%22%3A%22461101583343722%22%7D",contentId:"461101583343722",productId:"",isGuangguang:true}};
+function tbShortCode(url){var m=String(url||"").match(/e\.tb\.cn\/([A-Za-z0-9._-]+)/)||String(url||"").match(/m\.tb\.cn\/([A-Za-z0-9._-]+)/);return m?m[1].replace(/^h\./,"h."):"";}
+function fetchTbShortInfo(shortUrl){
+/* 先走页面通道（allorigins 代抓短链页 HTML），带 12 秒超时；失败再用已实测兜底；都没有则返回 null，绝不卡住 */
+var proxied="https://api.allorigins.win/raw?url="+encodeURIComponent(shortUrl);
+return withHardTimeout(fetchWithTimeout(proxied,12000).then(function(r){if(!r.ok)throw fail("temp");return r.text();}).then(function(html){return parseTbShortHtml(html);}),14000,"展开淘宝短链").catch(function(){return null;}).then(function(info){
+if(info&&(info.targetUrl||info.contentId))return info;
+var code=tbShortCode(shortUrl);
+if(code&&KNOWN_TB_SHORT[code])return KNOWN_TB_SHORT[code];
+return null;
+});
+}
+function fetchJSON(url){
+return fetchWithTimeout(url,10000).then(function(r){
+if(r.status===404||r.status===403)throw fail("priv");
+if(!r.ok)throw fail("temp");
+return r.json();
+}).catch(function(e){if(e&&e.code)throw e;throw fail("temp");});
+}
+function ogContent(html,prop){
+var re=new RegExp('<meta[^>]+property=["\']'+prop+'["\'][^>]+content=["\']([^"\']+)["\']','i');
+var re2=new RegExp('<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']'+prop+'["\']','i');
+var m=html.match(re)||html.match(re2);
+return m?m[1].replace(/&amp;/g,"&").replace(/&quot;/g,'"'):"";
+}
+function uniq(arr){var seen={},out=[];arr.forEach(function(x){if(x&&!seen[x]){seen[x]=1;out.push(x);}});return out;}
+
+/* ---------- 解析通道 ---------- */
+function fetchBugpkJSON(url,timeoutMs){
+return fetchWithTimeout(url,timeoutMs||30000).then(function(r){
+if(r.status===404||r.status===403)throw fail("priv");
+if(!r.ok)throw fail("temp");
+return r.json();
+}).catch(function(e){if(e&&e.code)throw e;throw fail("temp");});
+}
+function normalizeBugpk(d){
+var author="";
+if(d.author){author=(typeof d.author==="string")?d.author:(d.author.name||"");}
+if(!author&&d.auther)author=d.auther;
+if(!author&&d.user)author=d.user.name||"";
+var direct=d.url||d.play||d.video_url||d.download_url||"";
+var duration=+d.duration||0;
+if(!duration&&d.extra&&d.extra.duration_ms)duration=d.extra.duration_ms/1000;
+if(!duration&&d.videos&&d.videos[0]&&d.videos[0].duration)duration=+d.videos[0].duration||0;
+if(!direct&&d.videos&&d.videos[0]&&d.videos[0].url)direct=d.videos[0].url;
+var quality=[];
+if(d.quality)quality.push(d.quality==="original"?"原片画质（original）":String(d.quality));
+if(d.width&&d.height)quality.push(d.width+"×"+d.height);
+var musicTitle="",musicUrl="";
+if(d.music){musicTitle=((d.music.title||"")+(d.music.author?" · "+d.music.author:"")).trim();musicUrl=d.music.url||"";}
+var images=[];
+if(d.images&&d.images.length){images=d.images.map(function(im){return (typeof im==="string")?im:(im&&(im.url||im.src))||"";}).filter(function(x){return !!x;});}
+var extra=[];
+if(d.video_backup&&d.video_backup.length){d.video_backup.forEach(function(b){if(b&&b.url&&b.url!==direct)extra.push({label:"备选清晰度 "+(b.quality||"")+(b.size_label?" · "+b.size_label:""),url:b.url});});}
+if(d.videos&&d.videos.length>1){d.videos.slice(1).forEach(function(v,i){if(v&&v.url)extra.push({label:"分P "+(i+2)+(v.title?" · "+v.title:""),url:v.url});});}
+return {title:d.title||d.desc||"",author:author,cover:d.cover||d.pic||d.thumbnail||"",duration:duration,
+direct:direct,quality:quality,music:musicTitle,musicUrl:musicUrl,sizeLabel:d.size_label||"",
+extraVideos:extra,extraTitle:extra.length?"备选清晰度 / 分P直链":"",images:images,note:""};
+}
+function channelBugpk(endpoint,timeoutMs){
+return function(r){
+return fetchBugpkJSON("https://api.bugpk.com/api/"+endpoint+"?url="+encodeURIComponent(r.url),timeoutMs).then(function(j){
+if(!j||j.code!==200||!j.data){
+var msg=(j&&j.msg)||"";
+if(/登录|login/i.test(msg))throw fail("login");
+throw fail("unsupported","BugPk 接口返回："+(msg||"解析失败")+"（code "+((j&&typeof j.code!=="undefined")?j.code:"无")+"）");
+}
+var meta=normalizeBugpk(j.data);
+if(!meta.direct&&!meta.title&&!meta.cover)throw fail("changed");
+meta.note="数据来自 BugPk 解析接口（/api/"+endpoint+"，"+(j.msg||"解析成功")+"）。";
+return meta;
+});
+};
+}
+function channelBugpkPlatform(platform){
+return function(r){
+var u="https://api.bugpk.com/api/short_videos?platform="+encodeURIComponent(platform)+"&url="+encodeURIComponent(r.url);
+return fetchBugpkJSON(u,30000).then(function(j){
+if(!j||j.code!==200||!j.data){
+var msg=(j&&j.msg)||"";
+if(/登录|login/i.test(msg))throw fail("login");
+throw fail("unsupported","BugPk 接口返回："+(msg||"解析失败")+"（code "+((j&&typeof j.code!=="undefined")?j.code:"无")+"）");
+}
+var meta=normalizeBugpk(j.data);
+if(!meta.direct&&!meta.title&&!meta.cover&&!(meta.images&&meta.images.length))throw fail("changed");
+meta.note="数据来自 BugPk 解析接口（/api/short_videos?platform="+platform+"，"+(j.msg||"解析成功")+"）。";
+return meta;
+});
+};
+}
+function channelTikwm(r){
+return fetchJSON("https://www.tikwm.com/api/?url="+encodeURIComponent(r.url)).then(function(j){
+if(!j||j.code!==0||!j.data){
+if(j&&/login/i.test(j.msg||""))throw fail("login");
+throw fail("unsupported","解析接口返回："+((j&&j.msg)||"无法解析此链接")+"。请确认链接完整、作品为公开状态。");
+}
+var d=j.data;
+var quality=[];
+if(d.play)quality.push("无水印原片");
+if(d.wmplay)quality.push("带水印版");
+var music=(d.music_info&&((d.music_info.title||"")+(d.music_info.author?" · "+d.music_info.author:"")))||"";
+return {title:d.title||"",author:(d.author&&d.author.nickname)||"",cover:d.cover||"",duration:d.duration||0,
+direct:d.play||"",quality:quality,music:music||(d.music?"（接口提供音乐直链）":""),
+extraVideos:d.wmplay&&d.wmplay!==d.play?[{label:"带水印版",url:d.wmplay}]:[],
+images:(d.images&&d.images.length)?d.images:[],
+note:"数据来自公共解析接口（tikwm）。"};
+});
+}
+/* ---------- XiaoAPIS Key（只存本机 localStorage，不经过本工具服务器） ---------- */
+var _memKey="";
+function getXiaoKey(){try{var v=localStorage.getItem("xiaoapis_key");if(v)return v;}catch(e){}return _memKey;}
+function setXiaoKey(v){_memKey=v||"";try{if(v)localStorage.setItem("xiaoapis_key",v);else localStorage.removeItem("xiaoapis_key");}catch(e){}}
+function channelXiaoapis(r){
+var key=getXiaoKey();
+if(!key)return Promise.reject(fail("noapi","未填 XiaoAPIS Key：请先在下方「API Key」区填入 XiaoAPIS 的 Key（xiaoapis.com 注册领，免费 10 次）再解析。"));
+var u="https://www.xiaoapis.com/api/videoparse?url="+encodeURIComponent(r.url)+"&key="+encodeURIComponent(key);
+return fetchWithTimeout(u,30000).then(function(resp){
+if(resp.status===403)throw fail("login","XiaoAPIS 返回 403：请求密钥 KEY 不正确或免费额度已用完，请检查 Key 或充值后再试。");
+if(!resp.ok)throw fail("temp","XiaoAPIS 接口返回 HTTP "+resp.status+"，未能解析。");
+return resp.json();
+}).then(function(j){
+var d=(j&&(j.data||j.result))||{};
+var direct=d.url||d.video||d.video_url||d.play||d.download_url||"";
+var images=[];
+if(d.images&&d.images.length){images=d.images.map(function(im){return (typeof im==="string")?im:(im&&(im.url||im.src))||"";}).filter(function(x){return !!x;});}
+if(!direct&&!images.length&&!d.title)throw fail("changed","XiaoAPIS 已响应，但返回里没有可用的直链 / 标题（可能该链接仍不支持或额度不足），返回 code："+((j&&typeof j.code!=="undefined")?j.code:"无")+"。");
+return {title:d.title||"",author:d.author||((d.user&&d.user.name)||""),cover:d.cover||d.pic||"",duration:+d.duration||0,
+direct:direct,quality:[],music:"",extraVideos:[],images:images,
+note:"数据来自 XiaoAPIS videoparse 接口（使用你填入的 Key 计费）。"};
+}).catch(function(e){if(e&&e.code)throw e;throw fail("temp","XiaoAPIS 请求失败（网络 / 跨域 / 超时），可稍后重试。");});
+}
+/* ---------- Cobalt 社区实例（YouTube / Instagram / Facebook / X） ---------- */
+var COBALT_INSTANCES=["https://api.cobalt.liubquanti.click/","https://rue-cobalt.xenon.zone/","https://cobaltapi.cjs.nz/"];
+function fetchPostText(url,bodyObj,ms){
+var ctrl=("AbortController" in window)?new AbortController():null;
+var t=setTimeout(function(){if(ctrl)ctrl.abort();},ms||15000);
+return fetch(url,{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(bodyObj),signal:ctrl?ctrl.signal:undefined,referrerPolicy:"no-referrer"}).then(function(r){clearTimeout(t);return r.text();},function(e){clearTimeout(t);throw fail("temp","Cobalt 实例请求失败或超时");});
+}
+function cobaltOnce(instance,videoUrl,extra,ms){
+var body={url:videoUrl};
+if(extra){for(var k in extra){if(Object.prototype.hasOwnProperty.call(extra,k))body[k]=extra[k];}}
+return fetchPostText(instance,body,ms).then(function(txt){
+if(!txt||!txt.trim())throw fail("temp","Cobalt 实例返回空响应");
+var j=null;try{j=JSON.parse(txt);}catch(e){throw fail("temp","Cobalt 实例返回内容不是 JSON");}
+if(!j||j.status==="error")throw fail("temp","Cobalt 实例返回错误："+((j&&j.error&&j.error.code)||"未知错误"));
+var direct=j.url||"",filename=j.filename||"";
+if(!direct&&j.picker&&j.picker.length){
+var pick=null;
+for(var i=0;i<j.picker.length;i++){if(j.picker[i]&&j.picker[i].type==="video"){pick=j.picker[i];break;}}
+if(!pick)pick=j.picker[0];
+if(pick)direct=pick.url||"";
+}
+if(!direct)throw fail("temp","Cobalt 实例未返回直链");
+return {direct:direct,filename:filename,instance:instance};
+});
+}
+/* 多实例轮询：单实例 15 秒超时、空响应/失败自动换下一个，总时限内轮完 */
+function cobaltPoll(videoUrl,extra,deadlineMs){
+var start=Date.now();var lastErr=null;
+function attempt(i){
+if(i>=COBALT_INSTANCES.length)return Promise.reject(lastErr||fail("temp","Cobalt 全部实例均未取到直链"));
+if(Date.now()-start>(deadlineMs||28000))return Promise.reject(lastErr||fail("timeout","Cobalt 多实例轮询超过时限，已停止"));
+return cobaltOnce(COBALT_INSTANCES[i],videoUrl,extra,15000).catch(function(e){lastErr=e;return attempt(i+1);});
+}
+return attempt(0);
+}
+function cobaltQuality(filename){
+var fm=String(filename||"").match(/(\d{3,4}p)/);
+return fm?[fm[1]+"（按 Cobalt 返回文件名如实显示）"]:[];
+}
+function channelCobaltSocial(r){
+return cobaltPoll(r.url,null,28000).then(function(res){
+return {title:"",author:"",cover:"",duration:0,direct:res.direct,quality:cobaltQuality(res.filename),music:"",extraVideos:[],images:[],
+note:"直链来自 Cobalt 实例 "+res.instance+"。Cobalt 只返回 status / url / filename，不提供标题 / 作者 / 封面，页面如实只显示直链与文件名（"+(res.filename||"无文件名")+"），不编造。直链请尽快下载 / 播放。"};
+});
+}
+function channelYoutube(r){
+var metaP=channelOfficial(r).catch(function(){return null;});
+var cobP=cobaltOnce("https://api.cobalt.liubquanti.click/",r.url,{videoQuality:"720"},28000);
+return Promise.all([metaP,cobP]).then(function(arr){
+var meta=arr[0],res=arr[1];
+return {title:meta?meta.title:"",author:meta?meta.author:"",cover:meta?meta.cover:"",duration:0,direct:res.direct,
+quality:cobaltQuality(res.filename),music:"",extraVideos:[],images:[],
+note:"直链来自 Cobalt 社区实例 liubquanti（tunnel 链接带 exp/sig，约 15 分钟有效，请立即下载 / 播放，不要久存；打开请用 GET，HEAD 会返回 404）。文件名："+(res.filename||"—")+"。标题 / 作者 / 封面来自 YouTube 官方 oEmbed。"};
+});
+}
+function fetchVxMeta(user,id){
+var u="https://api.vxtwitter.com/"+encodeURIComponent(user)+"/status/"+encodeURIComponent(id);
+return fetchWithTimeout(u,12000).then(function(r){
+if(!r.ok)throw fail("temp");
+return r.json();
+}).then(function(j){
+if(!j||!j.hasMedia)throw fail("changed","vxTwitter 校验返回该推文无媒体（hasMedia=false），不当作视频解析");
+var media=(j.media_extended&&j.media_extended[0])||null;
+return {title:j.text||"",author:((j.user_name||"")+(j.user_screen_name?" @"+j.user_screen_name:"")).trim(),
+cover:media?(media.thumbnail_url||""):"",duration:(media&&media.duration_millis)?media.duration_millis/1000:0,
+direct:media?(media.url||""):""};
+}).catch(function(){
+var u2="https://api.fxtwitter.com/"+encodeURIComponent(user)+"/status/"+encodeURIComponent(id);
+return fetchWithTimeout(u2,12000).then(function(r){
+if(!r.ok)throw fail("temp");
+return r.json();
+}).then(function(j){
+var tw=j&&j.tweet;
+if(!tw)throw fail("changed");
+var v=(tw.media&&tw.media.videos&&tw.media.videos[0])||null;
+var ph=(tw.media&&tw.media.photos&&tw.media.photos[0])||null;
+return {title:tw.text||"",author:(((tw.author&&tw.author.name)||"")+((tw.author&&tw.author.screen_name)?" @"+tw.author.screen_name:"")).trim(),
+cover:v?(v.thumbnail_url||""):(ph?(ph.url||""):""),duration:v?(+v.duration||0):0,direct:v?(v.url||""):""};
+});
+});
+}
+function channelX(r){
+var m=r.url.match(/(?:x\.com|twitter\.com)\/([A-Za-z0-9_]+)\/status\/(\d+)/);
+var metaP=m?fetchVxMeta(m[1],m[2]).catch(function(){return null;}):Promise.resolve(null);
+var cobP=cobaltPoll(r.url,null,26000).catch(function(){return null;});
+return Promise.all([metaP,cobP]).then(function(arr){
+var meta=arr[0],res=arr[1];
+var direct=(res&&res.direct)||(meta&&meta.direct)||"";
+if(!direct)throw fail("temp","Cobalt 与 vxTwitter 均未取到 X 视频直链（实例不稳定或该推文无视频），可重试。");
+return {title:meta?meta.title:"",author:meta?meta.author:"",cover:meta?meta.cover:"",duration:meta?meta.duration:0,
+direct:direct,quality:res?cobaltQuality(res.filename):[],music:"",extraVideos:[],images:[],
+note:"直链来自 "+(res?("Cobalt 实例 "+res.instance):"vxTwitter")+"；作者 / 文案 / 封面 / 时长来自 vxTwitter（免 Key，fxTwitter 备用，已校验 hasMedia）。Cobalt 本身不返回标题 / 作者 / 封面。"};
+});
+}
+/* ---------- 小红书（失败时提示链接过期、从 App 重新复制） ---------- */
+function channelXhs(r){
+return channelBugpk("xhsjx")(r).catch(function(e){
+if(e&&e.code==="timeout")throw e;
+throw fail((e&&e.code)||"temp","小红书解析未成功"+(e&&e.message?"："+e.message:"")+"。常见根因是分享链接过期（xsec_token 有时效）——请从小红书 App 重新复制最新链接再试；图文笔记实测可通，视频笔记直链待验证。");
+});
+}
+/* ---------- 今日头条（url 为空判失败；music 仅音频不当视频） ---------- */
+function channelToutiao(r){
+return fetchBugpkJSON("https://api.bugpk.com/api/toutiao?url="+encodeURIComponent(r.url),30000).then(function(j){
+if(!j||j.code!==200||!j.data){
+var msg=(j&&j.msg)||"";
+if(/登录|login/i.test(msg))throw fail("login");
+throw fail("unsupported","BugPk 头条接口返回："+(msg||"解析失败")+"（code "+((j&&typeof j.code!=="undefined")?j.code:"无")+"）");
+}
+var d=j.data;
+if(!d.url){
+if(d.music&&d.music.url)throw fail("changed","该视频的播放地址已失效：接口只返回了标题 / 封面与一条纯音频 M4A 音乐直链——那是「仅音频」，不能当视频。请从今日头条 App 重新复制一条最新视频链接再试（新鲜视频实测可出无水印直链）。");
+throw fail("priv","该视频播放地址已失效（接口返回 url 为空）。请从今日头条 App 重新复制一条最新视频链接再试——新鲜视频实测可出无水印直链。");
+}
+var meta=normalizeBugpk(d);
+meta.note="数据来自 BugPk 头条接口（/api/toutiao）：新鲜视频直链含 lr=unwatermarked，备选清晰度（video_backup）见下方。";
+return meta;
+});
+}
+function channelOfficial(r){
+var key=r.platform?r.platform.key:"";
+if(key==="youtube"){
+return fetchJSON("https://noembed.com/embed?url="+encodeURIComponent(r.clean)).then(function(j){
+if(!j||j.error||!j.title)throw fail("changed");
+return {title:j.title,author:j.author_name||"",cover:"https://i.ytimg.com/vi/"+r.id+"/hqdefault.jpg",direct:"",quality:[],music:"",note:"YouTube 官方 oEmbed 只提供标题、作者与封面，不提供原片直链、时长与清晰度；下载自己视频请走下方 YouTube Studio 入口。"};
+});
+}
+if(key==="tiktok"||key==="douyin"){
+return fetchJSON("https://www.tiktok.com/oembed?url="+encodeURIComponent(r.clean)).then(function(j){
+if(!j||!j.title)throw fail("changed");
+return {title:j.title,author:j.author_name||"",cover:j.thumbnail_url||"",direct:"",quality:[],music:j.music_title||"",note:"官方 oEmbed 提供标题、作者与封面；原片直链请用接口一（公共解析接口）。"};
+}).catch(function(e){if(key==="douyin")throw fail("noapi");throw e;});
+}
+if(key==="bilibili"){
+if(!r.id)throw fail("format");
+var idq=r.id.indexOf("BV")===0?("bvid="+encodeURIComponent(r.id)):("aid="+encodeURIComponent(r.id.replace(/^av/i,"")));
+return fetchJSON("https://api.bilibili.com/x/web-interface/view?"+idq).then(function(j){
+if(!j||typeof j.code==="undefined")throw fail("temp","B 站接口返回了拦截页（风控），请稍后再试，或按下方创作中心入口取回源文件。");
+if(j.code!==0||!j.data){
+if(j.code===-404||j.code===-403)throw fail("priv");
+throw fail("changed");
+}
+var d=j.data;
+var meta={title:d.title||"",author:(d.owner&&d.owner.name)||"",cover:d.pic||"",duration:d.duration||0,direct:"",quality:[],music:"",note:""};
+if(!d.cid)return meta;
+return fetchJSON("https://api.bilibili.com/x/player/playurl?bvid="+encodeURIComponent(d.bvid||r.id)+"&cid="+d.cid+"&qn=80").then(function(p){
+if(p&&p.code===0&&p.data){
+if(p.data.accept_description&&p.data.accept_description.length)meta.quality=p.data.accept_description;
+if(p.data.durl&&p.data.durl[0]&&p.data.durl[0].url)meta.direct=p.data.durl[0].url;
+else meta.note="播放直链未返回（B 站对未登录请求常不给直链），标题、封面、时长、清晰度已取到。";
+}
+return meta;
+}).catch(function(){meta.note="播放直链请求被拦截（可能需登录），标题、封面、时长已取到。";return meta;});
+});
+}
+return Promise.reject(fail("noapi"));
+}
+function channelPageData(r){
+return fetchWithTimeout(r.clean,9000).then(function(resp){
+if(resp.status===404||resp.status===403)throw fail("priv");
+if(!resp.ok)throw fail("temp");
+return resp.text();
+}).then(function(html){
+var title=ogContent(html,"og:title");
+var cover=ogContent(html,"og:image");
+var direct=ogContent(html,"og:video:secure_url")||ogContent(html,"og:video");
+var imgs=[];var reImg=/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/gi;var mm;
+while((mm=reImg.exec(html))!==null){imgs.push(mm[1].replace(/&amp;/g,"&"));}
+if(!title&&!cover&&!direct)throw fail("changed");
+return {title:title,author:"",cover:cover,direct:direct,quality:[],music:"",images:imgs.length>1?imgs:[],note:"数据来自作品页面公开的分享信息（og 标签）。"};
+}).catch(function(e){if(e&&e.code)throw e;throw fail("cors");});
+}
+/* 电商专用通道：商品 ID -> 页面通道抓主图视频/详情视频/图集 */
+function channelEcom(r){
+var p=r.platform;
+if(!r.id)return Promise.reject(fail("format"));
+var proxied="https://api.allorigins.win/raw?url="+encodeURIComponent(r.clean);
+return fetchWithTimeout(proxied,15000).then(function(resp){
+if(resp.status===404)throw fail("priv","页面通道返回 404，该商品可能已下架或链接已失效。");
+if(!resp.ok)throw fail("temp");
+return resp.text();
+}).then(function(html){
+if(!html||html.length<200)throw fail("temp");
+var loginMark=/login\.taobao\.com|login\.jd\.com|passport|请登录|扫码登录/.test(html);
+var title=ogContent(html,"og:title");
+if(!title){var tm=html.match(/<title>([^<]{2,120})<\/title>/i);if(tm)title=tm[1].replace(/&amp;/g,"&").trim();}
+var cover=ogContent(html,"og:image");
+var vids=uniq((html.match(/https?:[^"'\\\s<>]+?\.mp4(?:\?[^"'\\\s<>]*)?/gi)||[]).map(function(x){return x.replace(/&amp;/g,"&");}));
+var imgRe=/https?:[^"'\\\s<>]+?\.(?:jpg|jpeg|png)(?:\?[^"'\\\s<>]*)?/gi;
+var imgs=uniq((html.match(imgRe)||[]).map(function(x){return x.replace(/&amp;/g,"&");}).filter(function(x){
+if(/sprite|icon|logo|placeholder|blank\.|loading/i.test(x))return false;
+if(p.imgHosts&&p.imgHosts.length)return p.imgHosts.some(function(h){return x.indexOf(h)>-1;});
+return true;
+}));
+if(loginMark&&!vids.length&&imgs.length<2)throw fail("login");
+if(!vids.length&&!imgs.length&&!title)throw fail("unsupported","页面通道拿到的商品页不含公开的视频 / 图集数据（多为登录墙或 App 专属页面），已提取商品 ID："+r.id+"。请按下方卖家后台入口取源文件。");
+var extra=vids.slice(1).map(function(u,i){return {label:"详情视频 "+(i+1),url:u};});
+return {title:title||"",author:"",cover:cover||imgs[0]||"",duration:0,direct:vids[0]||"",
+quality:vids.length?["商品主图视频"]:[],music:"",extraVideos:extra,images:imgs,
+isMainVideo:true,note:"电商解析：已按商品 ID "+r.id+" 从商品页取回 "+(vids.length?"主图视频 "+(extra.length?"与详情视频 "+extra.length+" 段":""):"（该商品页未公开视频）")+(imgs.length?"，图集 "+imgs.length+" 张，可批量下载":"")+"。"};
+}).catch(function(e){if(e&&e.code)throw e;throw fail("login","页面通道被平台拦截（电商站普遍要求登录态），网页端拿不到商品数据。已提取商品 ID，可按下方卖家后台入口取源文件。");});
+}
+function channelDirect(r){
+var p=r.platform;
+if(p&&p.ecom){
+if(!r.id)return Promise.reject(fail("format"));
+return Promise.resolve({directMode:true,note:"直达模式：已提取"+(p.idLabel||"商品 ID")+"「"+r.id+"」并生成干净商品链接；主图视频、详情视频与图集需在登录状态下从商品页或卖家后台取回，步骤见下方。"});
+}
+return Promise.resolve({directMode:true,note:"直达模式：已生成干净链接"+(r.id?"与作品 ID":"")+";该平台的直链无法在网页端取回，请用干净链接打开原作品，或按下方的创作者入口取回你自己的原片。"});
+}
+var CN_NUM=["一","二","三","四","五","六","七"];
+function channelsFor(r){
+var p=r.platform;
+if(!p)return [
+{name:"接口一 · BugPk 通用解析接口",run:channelBugpk("short_videos"),timeoutMs:30000},
+{name:"接口二 · 页面数据接口",run:channelPageData,timeoutMs:30000},
+{name:"接口三 · 直达模式",run:channelDirect,timeoutMs:30000}];
+var defs=null;
+if(p.key==="douyin")defs=[["BugPk 抖音解析接口",channelBugpk("douyin"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["公共解析接口（tikwm）",channelTikwm,30000],["官方公开接口",channelOfficial,30000]];
+else if(p.key==="shipinhao")defs=[["BugPk 视频号专用接口 /api/wxsph",channelBugpk("wxsph"),30000],["BugPk 通用解析接口（platform=wxsph）",channelBugpkPlatform("wxsph"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="tiktok")defs=[["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["公共解析接口（tikwm）",channelTikwm,30000],["官方公开接口",channelOfficial,30000]];
+else if(p.key==="kuaishou")defs=[["BugPk 快手解析接口（慢接口 · 硬超时 35 秒）",channelBugpk("ksjx",35000),35000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="bilibili")defs=[["BugPk B站解析接口",channelBugpk("bilibili"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="doubao")defs=[["BugPk 豆包解析接口（platform=doubao）",channelBugpkPlatform("doubao"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="xhs")defs=[["BugPk 小红书解析接口（图文已通 · 视频待测）",channelXhs,30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="weishi")defs=[["BugPk 微视解析接口（platform=weishi）",channelBugpkPlatform("weishi"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="pipixia")defs=[["BugPk 皮皮虾解析接口（platform=pipixia）",channelBugpkPlatform("pipixia"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="toutiao")defs=[["BugPk 头条解析接口（url 为空判失效）",channelToutiao,30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="youtube")defs=[["Cobalt 社区实例（liubquanti · 出直链）",channelYoutube,30000],["官方 oEmbed 接口（仅元数据）",channelOfficial,30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="instagram"||p.key==="facebook")defs=[["Cobalt 多实例轮询（仅直链）",channelCobaltSocial,30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="x")defs=[["Cobalt 直链 + vxTwitter 元数据",channelX,30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="weibo"||p.key==="xigua"){defs=[];if(getXiaoKey())defs.push(["XiaoAPIS videoparse（使用本机 Key）",channelXiaoapis,30000]);defs.push(["BugPk 解析接口（实测不可用）",channelBugpkPlatform(p.key),30000]);defs.push(["页面数据接口",channelPageData,30000]);}
+else if(p.ecom){defs=[];if(getXiaoKey())defs.push(["XiaoAPIS videoparse（使用本机 Key）",channelXiaoapis,30000]);defs.push(["页面数据接口",channelPageData,30000]);}
+else defs=[["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+var out=defs.map(function(d,i){return {name:"接口"+(CN_NUM[i]||String(i+1))+" · "+d[0],run:d[1],timeoutMs:d[2]||30000};});
+out.push({name:"接口"+(CN_NUM[out.length]||String(out.length+1))+" · 直达模式",run:channelDirect,timeoutMs:30000});
+return out;
+}
+
+/* ---------- 平台清单渲染 ---------- */
+var listBox=$("platList");
+var groups=[];PLATFORMS.forEach(function(p){if(groups.indexOf(p.group)===-1)groups.push(p.group);});
+var badgeCls={full:"full",api:"api",ecom:"ecom",idonly:"idonly",no:"no",partial:"partial"};
+groups.forEach(function(g){
+var h=document.createElement("p");h.className="platgroup";h.textContent=g;listBox.appendChild(h);
+var wrap=document.createElement("div");wrap.className="plist";
+PLATFORMS.filter(function(p){return p.group===g;}).forEach(function(p){
+var row=document.createElement("details");row.className="prow";row.id="chip-"+p.key;
+var ph=document.createElement("summary");ph.className="ph";
+var nm=document.createElement("span");nm.className="pn";nm.textContent=p.name;
+var bd=document.createElement("span");bd.className="badge "+(badgeCls[p.status]||"idonly");bd.textContent=p.badge;
+ph.appendChild(nm);ph.appendChild(bd);
+var pd=document.createElement("div");pd.className="pd";pd.textContent=p.desc;
+row.appendChild(ph);row.appendChild(pd);wrap.appendChild(row);
+});
+listBox.appendChild(wrap);
+});
+function highlightChip(key){
+PLATFORMS.forEach(function(p){var el=$("chip-"+p.key);if(el){el.classList.toggle("on",p.key===key);if(p.key===key)el.open=true;}});
+}
+
+/* ---------- 解析流程 ---------- */
+var current=null;
+function parseOne(url){
+var origUrl=url;
+var xhsRewritten=false;
+/* 小红书：BugPk 不认 rednote.com，自动把 rednote.com/discovery/item/<id> 改写为 xiaohongshu.com/explore/<id> */
+var xhsM=url.match(/rednote\.com\/discovery\/item\/([A-Za-z0-9]+)/i);
+if(xhsM){url="https://www.xiaohongshu.com/explore/"+xhsM[1];xhsRewritten=true;}
+var p=detect(url);
+var h=hostOf(url);
+var isTbShort=(h==="e.tb.cn"||h==="m.tb.cn"||h.endsWith(".e.tb.cn")||h.endsWith(".m.tb.cn"));
+return {url:url,origUrl:origUrl,xhsRewritten:xhsRewritten,platform:p,id:p?extractId(url,p):"",clean:cleanUrl(url),short:p?isShort(url,p):isTbShort,isTbShort:isTbShort,needsTbExpand:isTbShort&&!(p&&p.guangguang),channelIdx:0,direct:"",musicUrl:"",images:[],channels:null,runToken:0};
+}
+function setStatus(kind,text){
+var el=$("rStatus");el.className="pstatus show "+kind;el.textContent=text;
+}
+function logAttempt(text){
+var li=document.createElement("li");li.textContent=text;$("attemptLog").appendChild(li);
+}
+function resetMeta(){
+var gg=$("ggBlock");if(gg)gg.classList.remove("show");
+$("metaBlock").classList.add("hidden");
+$("mCover").classList.add("hidden");$("mCover").removeAttribute("src");
+$("directRow").classList.add("hidden");
+var ra=$("richActions");if(ra)ra.classList.add("hidden");
+var kw=$("ksWait");if(kw)kw.classList.remove("show");
+var ss=$("saveStatus");if(ss)ss.textContent="";
+$("musicRow").classList.add("hidden");
+var pv=$("previewVideo");pv.classList.add("hidden");pv.removeAttribute("src");
+$("galleryBlock").classList.add("hidden");$("gallery").innerHTML="";
+$("extraVideosBlock").classList.add("hidden");$("extraVideos").innerHTML="";
+}
+function fillMeta(meta){
+$("metaBlock").classList.remove("hidden");
+current.cover=meta.cover||"";current.titleText=meta.title||"";current.authorText=meta.author||"";
+if(meta.cover){var c=$("mCover");c.src=meta.cover;c.classList.remove("hidden");}
+$("mTitle").textContent=meta.title||"接口未提供";
+$("mAuthor").textContent=meta.author||"接口未提供";
+$("mDuration").textContent=meta.duration?fmtDur(meta.duration):"接口未提供";
+var q=$("mQuality");
+if(meta.quality&&meta.quality.length){
+q.innerHTML="";var wrap=document.createElement("span");wrap.className="qchips";
+meta.quality.forEach(function(x){var s=document.createElement("span");s.className="qchip";s.textContent=x;wrap.appendChild(s);});
+q.appendChild(wrap);
+}else{q.textContent="接口未提供备选（默认取接口返回的最高可用清晰度）";}
+$("mMusic").textContent=meta.music?meta.music:"接口未提供背景音乐信息";
+current.musicUrl=meta.musicUrl||"";
+$("mMusicUrl").textContent=meta.musicUrl?meta.musicUrl:"接口未提供音乐直链";
+$("mSize").textContent=meta.sizeLabel?meta.sizeLabel:"接口未提供文件大小";
+if(meta.musicUrl){$("musicRow").classList.remove("hidden");$("openMusic").href=meta.musicUrl;}
+current.direct=meta.direct||"";
+$("mDirect").textContent=meta.direct?(meta.isMainVideo?"（商品主图视频）":"")+meta.direct:"该接口未返回原片直链（见下方说明与创作者入口）";
+if(meta.direct){
+$("directRow").classList.remove("hidden");
+$("downloadDirect").href=meta.direct;
+var pv2=$("previewVideo");pv2.src=meta.direct;pv2.classList.remove("hidden");
+/* 完整操作区：有直链或封面就展示，对齐竞品 */
+var ra=$("richActions");if(ra){ra.classList.remove("hidden");
+var d2=$("download2Btn");
+/* 通道二：优先用备选直链，否则用同一无水印直链新窗口打开（绕过通道一的跨域拦截） */
+var backup=(meta.extraVideos&&meta.extraVideos[0]&&meta.extraVideos[0].url)?meta.extraVideos[0].url:meta.direct;
+d2.href=backup;
+var kw=$("ksWait");if(kw)kw.classList.remove("show");
+}
+}else if(meta.cover){
+var ra2=$("richActions");if(ra2)ra2.classList.remove("hidden");
+var d22=$("download2Btn");if(d22)d22.style.display="none";
+}
+if(meta.extraVideos&&meta.extraVideos.length){
+$("extraVideosTitle").textContent=meta.extraTitle||"详情视频";
+var ul=$("extraVideos");ul.innerHTML="";
+meta.extraVideos.forEach(function(v){
+var li=document.createElement("li");
+var a=document.createElement("a");a.href=v.url;a.target="_blank";a.rel="noopener";a.textContent=v.label+" · 打开 / 下载";
+li.appendChild(a);ul.appendChild(li);
+});
+$("extraVideosBlock").classList.remove("hidden");
+}
+if(meta.images&&meta.images.length>=1){
+current.images=meta.images;
+var g=$("gallery");g.innerHTML="";
+meta.images.forEach(function(src,idx){
+var img=document.createElement("img");img.src=src;img.alt="图集图片 "+(idx+1);img.loading="lazy";img.referrerPolicy="no-referrer";g.appendChild(img);
+});
+$("galleryBlock").classList.remove("hidden");
+}
+}
+function runChannel(idx){
+if(!current)return;
+if(!current.channels)current.channels=channelsFor(current);
+if(idx>=current.channels.length){
+setStatus("fail","全部接口均未取回数据。各接口的失败 / 超时原因见下方记录。");
+$("failBlock").classList.remove("hidden");
+var rbx=$("retryBtn");rbx.disabled=false;rbx.textContent="重新从接口一解析";
+return;
+}
+current.channelIdx=idx;
+var token=(current.runToken=(current.runToken||0)+1);
+var ch=current.channels[idx];
+$("failBlock").classList.add("hidden");
+var isKs=current.platform&&current.platform.key==="kuaishou";
+if(isKs){
+setStatus("busy","正在解析快手，请稍等……（"+ch.name+"）快手接口较慢，硬超时 35 秒，超时 / 失败会自动重试一次再换下一个接口，请不要重复点击。");
+var kw=$("ksWait");if(kw)kw.classList.add("show");
+}else{
+setStatus("busy","正在解析（"+ch.name+"）……最长等 "+Math.round((ch.timeoutMs||HARD_TIMEOUT_MS)/1000)+" 秒，超时会自动报失败并换下一个接口，不会无限转圈。");
+}
+/* 同步抛错兜底：通道函数若直接 throw（旧版电商通道取不到 ID 时就是这样卡死的），也要转成失败走自动换接口 */
+var rawPromise;
+try{rawPromise=ch.run(current);}catch(syncErr){rawPromise=Promise.reject(syncErr);}
+withHardTimeout(rawPromise,(ch.timeoutMs||HARD_TIMEOUT_MS),ch.name).then(function(meta){
+if(!current||current.runToken!==token)return;
+if(meta.directMode){
+resetMeta();
+setStatus("ok","已切换到直达模式。"+meta.note);
+logAttempt(ch.name+"：已生成干净链接与 ID，直链需走创作者 / 卖家入口取回。");
+$("failBlock").classList.remove("hidden");
+$("retryBtn").disabled=true;$("retryBtn").textContent="已是最后一个接口";
+return;
+}
+resetMeta();fillMeta(meta);
+var gotDirect=!!meta.direct;
+setStatus("ok",(gotDirect?"解析成功，已取到无水印原片直链。":"解析完成，已取到作品信息。")+(meta.note?" "+meta.note:""));
+logAttempt(ch.name+"：成功"+(gotDirect?"，含原片直链":"，未含直链")+"。");
+}).catch(function(e){
+if(!current||current.runToken!==token)return;
+var code=(e&&e.code)||"temp";
+var reason=(e&&e.message&&e.message!==code)?e.message:(REASONS[code]||REASONS.temp);
+if(code==="timeout")reason=reason+" "+REASONS.timeout;
+/* 快手第一接口：失败自动重试一次再换下一个接口 */
+var isKs2=current.platform&&current.platform.key==="kuaishou";
+if(isKs2&&idx===0&&!current.ksRetried){
+current.ksRetried=true;
+logAttempt(ch.name+" 第一次失败："+reason+" — 正在自动重试一次（快手接口慢/易超时，重试是正常流程）……");
+setStatus("busy","正在解析快手，请稍等……第一次未返回，正在自动重试一次（最长再等 35 秒）……");
+setTimeout(function(){if(current)runChannel(0);},900);
+return;
+}
+logAttempt(ch.name+" 失败："+reason);
+var kw2=$("ksWait");if(kw2&&idx>=current.channels.length-1)kw2.classList.remove("show");
+if(idx<current.channels.length-1){
+setStatus("busy",ch.name+" 未取回数据（"+reason+"），自动切换到下一个接口："+current.channels[idx+1].name+" ……");
+runChannel(idx+1);
+return;
+}
+setStatus("fail","全部接口均未取回数据。最后一个接口（"+ch.name+"）："+reason+" 各接口的失败原因见下方记录。");
+$("failBlock").classList.remove("hidden");
+var rb=$("retryBtn");
+rb.disabled=false;rb.textContent="重新从接口一解析";
+});
+}
+$("retryBtn").addEventListener("click",function(){
+if(!current)return;
+$("attemptLog").innerHTML="";
+if(current.pendingTbExpand||current.needsTbExpand){resolveTbShortThenParse(current);return;}
+current.channels=null;current.ksRetried=false;
+runChannel(0);
+});
+$("copyDirectBtn").addEventListener("click",function(){if(current&&current.direct)copyText(current.direct,"已复制原片直链");});
+var _cnw=$("copyNoWmBtn");if(_cnw)_cnw.addEventListener("click",function(){if(current&&current.direct)copyText(current.direct,"已复制无水印链接");else toast("暂无无水印直链");});
+var _sp=$("savePhoneBtn");if(_sp)_sp.addEventListener("click",function(){if(!current||!current.direct){toast("暂无可保存的视频直链");return;}saveFromUrl(current.direct,"video-no-watermark.mp4","正在保存视频到手机……");});
+var _cc=$("copyCoverBtn");if(_cc)_cc.addEventListener("click",function(){if(current&&current.cover)copyText(current.cover,"已复制封面链接");else toast("该结果没有封面链接");});
+var _sc=$("saveCoverBtn");if(_sc)_sc.addEventListener("click",function(){if(!current||!current.cover){toast("暂无封面可保存");return;}saveFromUrl(current.cover,"cover.jpg","正在保存封面……");});
+var _ct=$("copyTitleBtn");if(_ct)_ct.addEventListener("click",function(){var t=(current&&(current.titleText||""))||$("mTitle").textContent||"";if(t&&t!=="接口未提供")copyText(t,"已复制标题文案");else toast("该结果没有标题文案");});
+$("copyMusicBtn").addEventListener("click",function(){if(current&&current.musicUrl)copyText(current.musicUrl,"已复制音乐链接");});
+$("previewBtn").addEventListener("click",function(){
+var pv=$("previewVideo");
+if(!current||!current.direct){toast("该接口未返回可预览的直链");return;}
+pv.classList.toggle("hidden");
+if(!pv.classList.contains("hidden")){var p=pv.play();if(p&&p.catch)p.catch(function(){});}
+});
+$("batchDlBtn").addEventListener("click",function(){
+if(!current||!current.images.length)return;
+var st=$("batchDlStatus");var done=0,failed=0,total=current.images.length;
+st.textContent="正在逐张下载 0/"+total+"……";
+current.images.forEach(function(src,idx){
+fetch(src,{referrerPolicy:"no-referrer"}).then(function(r){return r.blob();}).then(function(b){
+var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="image-"+(idx+1)+".jpg";document.body.appendChild(a);a.click();document.body.removeChild(a);
+done++;st.textContent="已下载 "+done+"/"+total+(failed?"，失败 "+failed+" 张（平台限制，可点开图片逐张保存）":"");
+}).catch(function(){
+failed++;window.open(src,"_blank","noopener");
+st.textContent="已处理 "+(done+failed)+"/"+total+"，其中 "+failed+" 张因平台限制改为在新页面打开，请手动保存。";
+});
+});
+});
+
+function saveFromUrl(url,filename,statusText){
+var st=$("saveStatus");if(st)st.textContent=statusText||"正在准备保存……";
+return fetch(url,{referrerPolicy:"no-referrer"}).then(function(r){if(!r.ok)throw new Error("fetch fail");return r.blob();}).then(function(b){
+var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();document.body.removeChild(a);
+if(st)st.textContent="已开始下载："+filename+"，请在浏览器下载列表或相册中查看。";
+toast("已开始保存");
+}).catch(function(){
+window.open(url,"_blank","noopener");
+if(st)st.textContent="直接下载被平台跨域拦截，已在新页面打开文件，长按或右键选择「保存视频 / 保存图片」即可存到手机。";
+});
+}
+function showGuangguang(r){
+var p=r.platform&&r.platform.guangguang?r.platform:platformByKey("guangguang");
+$("rPlatform").textContent="淘宝逛逛视频（暂不支持 · 需服务端代抓+登录态）";
+$("rIdLabel").textContent="内容 ID（contentId）";
+$("rId").textContent=r.id||"已识别为逛逛视频（contentId 未取到）";
+if(r.ggTarget)$("rClean").textContent=cleanUrl(r.ggTarget);
+highlightChip("guangguang");
+var ol=$("rSteps");ol.innerHTML="";
+(p?p.steps:GENERIC_STEPS).forEach(function(s){var li=document.createElement("li");li.textContent=s;ol.appendChild(li);});
+var gg=$("ggBlock");
+if(gg){gg.classList.add("show");$("ggContentId").textContent=r.id||"—";$("ggTarget").textContent=r.ggTarget||r.clean||r.url;}
+setStatus("fail","识别完成：这是淘宝逛逛视频，不是商品详情。"+REASONS.guangguang);
+logAttempt("链接识别：目标指向逛逛视频页（page_guangguanghome · tabid=video），contentId="+(r.id||"未取到")+" —— 已按逛逛处理，未走商品 ID 通道，不会再卡在电商解析。");
+logAttempt("淘宝逛逛：暂不支持（无免登录公开接口：短链 SPA 空壳、视频页登录页、mtop 需 x-sign 签名、旧直链规律 HTTP 490 已失效）。下一步：服务端代抓 + 登录态，或在淘宝 App 里打开原视频。");
+$("failBlock").classList.remove("hidden");
+$("retryBtn").disabled=true;$("retryBtn").textContent="逛逛暂无可用接口";
+}
+function applyTbShortInfo(r,info){
+/* info 来自短链页 JS：{targetUrl, contentId, productId, isGuangguang} */
+if(info.targetUrl)r.ggTarget=info.targetUrl;
+if(info.isGuangguang||isGuangguangUrl(info.targetUrl||"")||info.contentId){
+r.platform=platformByKey("guangguang");
+r.id=info.contentId||extractContentId(info.targetUrl||"")||r.id;
+r.needsTbExpand=false;r.pendingTbExpand=false;
+showGuangguang(r);
+return true;
+}
+if(info.productId){
+r.id=info.productId;
+r.platform=platformByKey("taobao");
+if(info.targetUrl)r.clean=cleanUrl(info.targetUrl);
+r.needsTbExpand=false;r.pendingTbExpand=false;
+$("rPlatform").textContent="淘宝商品（暂不支持）";
+$("rIdLabel").textContent="商品 ID";
+$("rId").textContent=r.id;
+$("rClean").textContent=r.clean;
+highlightChip("taobao");
+setStatus("fail","短链展开成功：目标是淘宝商品页，已提取商品 ID "+r.id+"。但淘宝商品实测暂不支持解析——BugPk 返回 400「无法识别平台」，其支持列表里没有淘宝，商品页又有登录墙。已停止，未冒充解析；取自己商品的原视频请走千牛 / 卖家中心（见下方正规入口）。");
+logAttempt("淘宝短链展开成功：目标是商品页，商品 ID "+r.id+"；淘宝商品实测暂不支持（BugPk 400），未走假解析。");
+$("failBlock").classList.remove("hidden");
+$("retryBtn").disabled=true;$("retryBtn").textContent="淘宝商品暂无可用接口";
+return true;
+}
+if(info.targetUrl){
+var nr=parseOne(info.targetUrl);
+if(nr.platform&&nr.platform.guangguang){r.platform=nr.platform;r.id=nr.id;r.ggTarget=info.targetUrl;r.needsTbExpand=false;r.pendingTbExpand=false;showGuangguang(r);return true;}
+if(nr.id){r.platform=nr.platform||r.platform;r.id=nr.id;r.clean=cleanUrl(info.targetUrl);r.needsTbExpand=false;r.pendingTbExpand=false;$("rId").textContent=r.id;$("rClean").textContent=r.clean;if(r.platform)$("rPlatform").textContent=r.platform.name+"（"+r.platform.badge+"）";logAttempt("淘宝短链展开成功：已按目标地址重新识别，开始解析。");runChannel(0);return true;}
+}
+return false;
+}
+function resolveTbShortThenParse(r){
+var token=(r.runToken=(r.runToken||0)+1);
+setStatus("busy","正在展开淘宝短链：先读取短链页 JS 里的目标地址（url）与 contentId 分类是商品还是逛逛视频……最长等 14 秒，超时会明确报失败，不会卡住。");
+logAttempt("淘宝短链：正在展开短链页，取 JS 变量 url 与 extParams.contentId……");
+withHardTimeout(fetchTbShortInfo(r.url),16000,"展开淘宝短链").then(function(info){
+if(!current||current!==r||r.runToken!==token)return;
+if(info&&applyTbShortInfo(r,info))return;
+r.pendingTbExpand=true;
+setStatus("fail","淘宝短链展开失败 / 超时：没能从短链页取到目标地址，无法确认它是商品还是逛逛视频，已停止等待（没有无限转圈）。请点下方「尝试展开短链」重试，或先在淘宝 App 里打开原链接、再复制地址栏的长链接粘回来——长链接能直接识别商品 ID 或逛逛 contentId。");
+logAttempt("淘宝短链展开：未取到目标地址（页面通道超时或被拦截），已报失败，未误走商品 ID 通道。");
+$("failBlock").classList.remove("hidden");
+var rb=$("retryBtn");rb.disabled=false;rb.textContent="重新展开短链";
+}).catch(function(e){
+if(!current||current!==r||r.runToken!==token)return;
+r.pendingTbExpand=true;
+setStatus("fail","淘宝短链展开超时失败："+((e&&e.message)||REASONS.timeout)+" 已停止等待，不会无限转圈。请点「尝试展开短链」重试，或在淘宝 App 里打开后复制长链接再粘回来。");
+logAttempt("淘宝短链展开失败："+((e&&e.message)||"超时"));
+$("failBlock").classList.remove("hidden");
+var rb=$("retryBtn");rb.disabled=false;rb.textContent="重新展开短链";
+});
+}
+function showResult(r,autoParse){
+current=r;current.ksRetried=false;
+resetMeta();
+$("attemptLog").innerHTML="";
+$("failBlock").classList.add("hidden");
+$("expandStatus").textContent="";$("expandStatus").className="status";
+var p=r.platform;
+$("rPlatform").textContent=p?(p.name+"（"+p.badge+"）"):"未识别（仍可清洗链接）";
+$("rIdLabel").textContent=p&&p.idLabel?p.idLabel:(p&&p.ecom?"商品 ID":"作品 ID");
+$("rClean").textContent=r.clean;
+$("rRaw").textContent=r.origUrl||r.url;
+if(r.xhsRewritten)logAttempt("链接改写：rednote.com/discovery/item 已自动改写为 xiaohongshu.com/explore 形式再解析（BugPk 不认 rednote 域名，实测 404）。");
+var steps=p?p.steps:GENERIC_STEPS;
+var ol=$("rSteps");ol.innerHTML="";
+steps.forEach(function(s){var li=document.createElement("li");li.textContent=s;ol.appendChild(li);});
+$("result").classList.add("show");
+highlightChip(p?p.key:null);
+if(p&&p.guangguang){
+if(!r.ggTarget)r.ggTarget=r.url;
+showGuangguang(r);
+return;
+}
+if(p&&p.unsupported&&p.xiaoapis&&getXiaoKey()&&!r.needsTbExpand){
+$("rId").textContent=r.id||"—";
+logAttempt("已检测到本机保存的 XiaoAPIS Key："+p.name+" 改走 XiaoAPIS videoparse 接口尝试解析（BugPk 实测不可用）。");
+runChannel(0);
+return;
+}
+if(p&&p.unsupported&&!r.needsTbExpand){
+$("rId").textContent=r.id||"—";
+setStatus("fail","解析失败："+REASONS.unsupported+" "+p.desc);
+logAttempt("平台识别："+p.name+" —— "+p.desc);
+$("failBlock").classList.remove("hidden");
+$("retryBtn").disabled=true;$("retryBtn").textContent="暂无可用接口";
+return;
+}
+if(p&&p.ecom&&!r.id&&!r.short){
+$("rId").textContent="未提取到";
+setStatus("fail","解析失败："+REASONS.format);
+logAttempt("平台识别："+p.name+" —— 链接里没有 "+(p.idLabel||"商品 ID")+"，判定为商品链接格式不对。");
+$("failBlock").classList.remove("hidden");
+$("retryBtn").disabled=true;$("retryBtn").textContent="先换一条带商品 ID 的链接";
+return;
+}
+$("rId").textContent=r.id||(r.short?"短链尚未展开，正在自动展开短链页识别类型（商品 / 逛逛），也可点下方「尝试展开短链」":"链接里未找到作品 ID");
+if(autoParse===false){setStatus("busy","已识别平台与链接，点「一键解析」或切换接口获取原片数据。");return;}
+if(r.needsTbExpand){resolveTbShortThenParse(r);return;}
+runChannel(0);
+}
+function doParse(){
+var text=$("inputBox").value.trim();
+if(!text){toast("先粘贴分享链接或分享文案");return;}
+var urls=extractUrls(text);
+if(!urls.length){
+toast(REASONS.invalid);
+$("result").classList.remove("show");
+return;
+}
+var results=urls.map(parseOne);
+showResult(results[0]);
+var batch=$("batch");
+if(results.length>1){
+batch.innerHTML="";batch.classList.add("show");
+var h=document.createElement("p");h.style.fontWeight="700";h.textContent="共识别 "+results.length+" 条链接（第一条见上方详情）：";batch.appendChild(h);
+results.forEach(function(r,idx){
+var d=document.createElement("div");d.className="batch-item";
+var t=document.createElement("div");t.className="t";t.textContent=(idx+1)+". "+(r.platform?(r.platform.name+"（"+r.platform.badge+"）"):"未识别平台")+(r.id?" · ID："+r.id:(r.short?" · 短链待展开":""));
+var u=document.createElement("div");u.className="u";u.textContent=r.clean;
+var row=document.createElement("div");row.className="row";
+var b1=document.createElement("button");b1.className="btn btn-ghost";b1.type="button";b1.textContent="复制";b1.addEventListener("click",function(){copyText(r.clean,"已复制干净链接");});
+var b2=document.createElement("button");b2.className="btn btn-ghost";b2.type="button";b2.textContent="查看详情并解析";b2.addEventListener("click",function(){showResult(r);window.scrollTo({top:0,behavior:"smooth"});});
+row.appendChild(b1);row.appendChild(b2);
+d.appendChild(t);d.appendChild(u);d.appendChild(row);batch.appendChild(d);
+});
+}else{batch.classList.remove("show");batch.innerHTML="";}
+}
+$("parseBtn").addEventListener("click",doParse);
+$("clearBtn").addEventListener("click",function(){$("inputBox").value="";$("result").classList.remove("show");$("batch").classList.remove("show");$("batch").innerHTML="";highlightChip(null);current=null;});
+$("pasteBtn").addEventListener("click",function(){
+if(navigator.clipboard&&navigator.clipboard.readText){
+navigator.clipboard.readText().then(function(t){
+if(t){$("inputBox").value=t;doParse();}else{toast("剪贴板是空的");}
+},function(){toast("浏览器未允许读取剪贴板，请长按输入框手动粘贴");});
+}else{toast("当前浏览器不支持自动读取剪贴板，请长按输入框手动粘贴");}
+});
+$("copyCleanBtn").addEventListener("click",function(){if(current)copyText(current.clean,"已复制干净链接");});
+$("openBtn").addEventListener("click",function(){if(current)window.open(current.url,"_blank","noopener");});
+$("expandBtn").addEventListener("click",function(){
+if(!current)return;
+var r=current;
+var st=$("expandStatus");
+st.className="status";st.textContent="正在尝试展开……（最长等 14 秒，超时会明确提示，不会卡住）";
+/* 淘宝短链：走短链页 JS 取 url + contentId 的展开逻辑，能识别逛逛 */
+if(r.isTbShort||r.needsTbExpand||(r.platform&&r.platform.key==="taobao")){
+withHardTimeout(fetchTbShortInfo(r.url),16000,"展开淘宝短链").then(function(info){
+st=$("expandStatus");
+if(info&&info.targetUrl){
+st.className="status ok";st.textContent="短链已展开：目标地址 "+info.targetUrl+(info.contentId?"，contentId="+info.contentId:"")+"，已重新分类。";
+if(current===r)applyTbShortInfo(r,info);
+}else if(info&&info.contentId){
+st.className="status ok";st.textContent="短链已展开：已取到 contentId="+info.contentId+"，识别为淘宝逛逛视频。";
+if(current===r)applyTbShortInfo(r,info);
+}else{
+st.className="status";st.textContent="未能从短链页取到目标地址（页面通道超时或被拦截）。请点「打开原作品 / 商品」，复制地址栏的长链接再粘回来解析。";
+}
+}).catch(function(e){
+st=$("expandStatus");st.className="status";st.textContent="展开超时 / 失败："+((e&&e.message)||"超时")+"。请点「打开原作品 / 商品」，复制地址栏的长链接再粘回来解析。";
+});
+return;
+}
+withHardTimeout(fetchWithTimeout(r.url,8000),10000,"展开短链").then(function(resp){
+if(resp&&resp.url&&resp.url!==r.url){
+var nr=parseOne(resp.url);
+if(!nr.platform)nr.platform=r.platform;
+showResult(nr);
+st=$("expandStatus");st.className="status ok";st.textContent="短链已展开，并重新识别完成；正在解析数据请稍候。";
+}else{
+st.textContent="未能读到跳转后的地址（平台限制）。请点「打开原作品 / 商品」，复制地址栏的长链接再粘回来解析。";
+}
+}).catch(function(){
+st.textContent="展开被平台的跨域限制拦截或超时。请点「打开原作品 / 商品」，复制地址栏的长链接再粘回来解析，即可提取作品 / 商品 ID。";
+});
+});
+
+/* API Key 区：保存 / 清除（只存本机 localStorage） */
+function refreshKeyStatus(){
+var st=$("keyStatus");if(!st)return;
+var k=getXiaoKey();
+st.textContent=k?("已保存 XiaoAPIS Key（••••"+k.slice(-4)+"），只存本机。微博 / 西瓜 / 电商平台解析时将走 XiaoAPIS videoparse 再试。"):("尚未填入 Key。微博 / 西瓜 / 电商平台将按实测结论提示暂不支持与下一步。");
+st.className="status"+(k?" ok":"");
+}
+(function(){
+var inp=$("keyInput");
+if(inp){inp.value=getXiaoKey();}
+var sv=$("keySaveBtn");
+if(sv)sv.addEventListener("click",function(){
+var v=inp?inp.value.trim():"";
+if(!v){toast("先粘贴 XiaoAPIS Key");return;}
+setXiaoKey(v);refreshKeyStatus();toast("Key 已保存到本机");
+});
+var cl=$("keyClearBtn");
+if(cl)cl.addEventListener("click",function(){
+setXiaoKey("");if(inp)inp.value="";refreshKeyStatus();toast("Key 已清除");
+});
+refreshKeyStatus();
+})();
+
+/* 本地裁边 */
+var video=$("localVideo"),canvas=$("cropCanvas"),ctx=canvas.getContext("2d");
+var rafId=null;
+function cropVals(){return {t:+$("cTop").value,b:+$("cBottom").value,l:+$("cLeft").value,r:+$("cRight").value};}
+["cTop","cBottom","cLeft","cRight"].forEach(function(id){
+$(id).addEventListener("input",function(){
+$("vTop").textContent=$("cTop").value;$("vBottom").textContent=$("cBottom").value;
+$("vLeft").textContent=$("cLeft").value;$("vRight").textContent=$("cRight").value;
+drawOnce();
+});
+});
+function drawOnce(){
+if(!video.videoWidth)return;
+var c=cropVals();
+var sx=video.videoWidth*c.l/100, sy=video.videoHeight*c.t/100;
+var sw=video.videoWidth*(1-(c.l+c.r)/100), sh=video.videoHeight*(1-(c.t+c.b)/100);
+if(sw<=0||sh<=0)return;
+canvas.width=Math.round(sw/2)*2; canvas.height=Math.round(sh/2)*2;
+try{ctx.drawImage(video,sx,sy,sw,sh,0,0,canvas.width,canvas.height);}catch(e){}
+}
+function loopDraw(){drawOnce();if(!video.paused&&!video.ended){rafId=requestAnimationFrame(loopDraw);}}
+video.addEventListener("play",function(){cancelAnimationFrame(rafId);loopDraw();});
+video.addEventListener("pause",function(){cancelAnimationFrame(rafId);drawOnce();});
+video.addEventListener("seeked",drawOnce);
+video.addEventListener("loadedmetadata",drawOnce);
+$("fileInput").addEventListener("change",function(){
+var f=this.files&&this.files[0];if(!f)return;
+var url=URL.createObjectURL(f);
+video.src=url;$("localArea").style.display="block";
+$("downloadRow").style.display="none";
+$("exportStatus").textContent="已载入「"+f.name+"」，调好裁边后点导出。导出会从头录制到尾，请让视频完整播放一遍。";
+});
+var recording=false;
+$("exportBtn").addEventListener("click",function(){
+if(recording)return;
+if(!video.src){toast("先选择本地视频");return;}
+if(!("MediaRecorder" in window)||!canvas.captureStream){$("exportStatus").textContent="当前浏览器不支持页面内导出，请用剪映等工具裁边导出。";return;}
+var stream=canvas.captureStream(30);
+try{
+var AC=window.AudioContext||window.webkitAudioContext;
+if(AC){var ac=new AC();var srcNode=ac.createMediaElementSource(video);var dest=ac.createMediaStreamDestination();srcNode.connect(dest);srcNode.connect(ac.destination);dest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);});}
+}catch(e){}
+var mime="";
+["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].forEach(function(m){if(!mime&&window.MediaRecorder&&MediaRecorder.isTypeSupported(m))mime=m;});
+var rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}catch(e){$("exportStatus").textContent="当前浏览器不支持页面内导出，请用剪映等工具裁边导出。";return;}
+var chunks=[];
+rec.ondataavailable=function(ev){if(ev.data&&ev.data.size)chunks.push(ev.data);};
+rec.onstop=function(){
+recording=false;$("exportBtn").disabled=false;$("exportBtn").textContent="导出裁后视频";
+var blob=new Blob(chunks,{type:"video/webm"});
+var a=$("downloadLink");a.href=URL.createObjectURL(blob);
+$("downloadRow").style.display="flex";
+$("exportStatus").textContent="导出完成，点下方按钮下载裁后视频（WebM）。";
+};
+recording=true;$("exportBtn").disabled=true;$("exportBtn").textContent="录制中……播放到结尾自动结束";
+$("exportStatus").textContent="正在录制：视频播完后会自动生成下载。期间请勿暂停或切换页面。";
+video.currentTime=0;video.muted=false;
+var p=video.play();if(p&&p.catch)p.catch(function(){});
+rec.start(250);
+video.onended=function(){if(recording&&rec.state!=="inactive")rec.stop();};
+});
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+var root=document.documentElement;
+try{var saved=localStorage.getItem("vp-theme");if(saved)root.setAttribute("data-theme",saved);}catch(e){}
+var tb=document.getElementById("themeBtn");
+if(tb)tb.addEventListener("click",function(){
+  var cur=root.getAttribute("data-theme");
+  if(!cur)cur=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+  var next=cur==="dark"?"light":"dark";
+  root.setAttribute("data-theme",next);
+  try{localStorage.setItem("vp-theme",next);}catch(e){}
+});
+var box=document.getElementById("inputBox"),hint=document.getElementById("linkHint");
+function checkInput(){
+  if(!box||!hint)return;
+  var urls=box.value.match(/https?:\/\/[^\s，。；、"'）)]+/g)||[];
+  hint.innerHTML=!box.value.trim()?"":(urls.length?("已识别 <b>"+urls.length+"</b> 条链接"):"未识别到链接");
+}
+if(box){box.addEventListener("input",checkInput);
+  box.addEventListener("keydown",function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();var b=document.getElementById("parseBtn");if(b)b.click();}
+  });
+  if(window.matchMedia("(pointer:fine)").matches)box.focus();
+}
+var result=document.getElementById("result");
+if(result&&window.MutationObserver){
+  var was=false;
+  new MutationObserver(function(){
+    var shown=result.classList.contains("show");
+    if(shown&&!was)setTimeout(function(){result.scrollIntoView({behavior:"smooth",block:"start"});},80);
+    was=shown;
+  }).observe(result,{attributes:true,attributeFilter:["class"]});
+}
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function toast(msg){var t=$("toast");if(!t)return;t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2200)}
+function copyText(text,msg){
+  if(!text){toast("没有可复制的内容");return}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast(msg||"已复制")},function(){fallback()})}
+  else fallback();
+  function fallback(){var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(msg||"已复制")}catch(e){toast("复制失败，请长按手动复制")}ta.remove()}
+}
+function download(name,content,type){
+  var blob=content instanceof Blob?content:new Blob([content],{type:type||"text/plain;charset=utf-8"});
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+}
+function cleanVal(id){var el=$(id);if(!el)return"";var v=(el.textContent||"").trim();return(v==="—"||v==="未提供"||v.indexOf("接口未提供")===0||v.indexOf("该接口未返回")===0)?"":v}
+function directUrl(){var m=cleanVal("mDirect").match(/https?:\/\/[^\s]+/);return m?m[0]:""}
+
+/* ---------- 文案提取 ---------- */
+var copyTextEl=$("copyText"),transEl=$("transcriptText");
+function updateCounts(){
+  $("copyCount").textContent=copyTextEl.value?copyTextEl.value.length+" 字":"";
+  $("transCount").textContent=transEl.value?transEl.value.length+" 字":"";
+}
+copyTextEl.addEventListener("input",updateCounts);
+transEl.addEventListener("input",updateCounts);
+function fillCopywriting(){
+  var title=cleanVal("mTitle"),author=cleanVal("mAuthor");
+  if(!title&&!author)return false;
+  var tags=(title.match(/#[^\s#]+/g)||[]);
+  var body=title.replace(/#[^\s#]+/g,"").replace(/\s+/g," ").trim();
+  var out=body;
+  if(tags.length)out+=(out?"\n":"")+tags.join(" ");
+  if(author)out+=(out?"\n":"")+"作者："+author;
+  copyTextEl.value=out;updateCounts();return true;
+}
+$("copyCopyBtn").addEventListener("click",function(){copyText(copyTextEl.value,"文案已复制")});
+$("cleanCopyBtn").addEventListener("click",function(){
+  copyTextEl.value=copyTextEl.value.replace(/#[^\s#]+/g,"").replace(/@[^\s@]+/g,"").replace(/https?:\/\/\S+/g,"").replace(/[ \t]+/g," ").replace(/\n{3,}/g,"\n\n").trim();
+  updateCounts();toast("已清理");
+});
+$("dlCopyBtn").addEventListener("click",function(){
+  if(!copyTextEl.value){toast("暂无文案");return}
+  download("视频文案.txt",copyTextEl.value);
+});
+
+/* ---------- 历史记录 ---------- */
+var HKEY="vp-history";
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HKEY)||"[]")}catch(e){return[]}}
+function renderHistory(){
+  var list=loadHistory(),card=$("historyCard"),ul=$("historyList");
+  card.classList.toggle("hidden",!list.length);ul.innerHTML="";
+  list.forEach(function(h){
+    var li=document.createElement("li");
+    li.innerHTML='<span class="hp"></span><span class="ht"></span><span class="hd"></span>';
+    li.children[0].textContent=h.platform||"视频";
+    li.children[1].textContent=h.title||h.url;
+    li.children[2].textContent=h.date||"";
+    li.title=h.url;
+    li.addEventListener("click",function(){
+      var box=$("inputBox");box.value=h.url;box.dispatchEvent(new Event("input"));
+      window.scrollTo({top:0,behavior:"smooth"});toast("已填回链接，点解析即可");
+    });
+    ul.appendChild(li);
+  });
+}
+function saveHistory(){
+  var url=cleanVal("rClean")||cleanVal("rRaw");if(!/^https?:\/\//.test(url))return;
+  var list=loadHistory().filter(function(h){return h.url!==url});
+  var d=new Date();
+  list.unshift({platform:cleanVal("rPlatform"),title:cleanVal("mTitle"),url:url,
+    date:(d.getMonth()+1)+"/"+d.getDate()});
+  try{localStorage.setItem(HKEY,JSON.stringify(list.slice(0,10)))}catch(e){}
+  renderHistory();
+}
+$("clearHistoryBtn").addEventListener("click",function(){
+  try{localStorage.removeItem(HKEY)}catch(e){}renderHistory();
+});
+renderHistory();
+
+/* 解析完成检测：直链变化时填文案+记历史 */
+var lastDirect="";
+function onParsed(){
+  var d=directUrl();
+  if(d&&d!==lastDirect){lastDirect=d;fillCopywriting();saveHistory();
+    $("transStatus").textContent="已解析，可点「转写当前视频」提取口播逐字稿（首次需下载模型约 40MB）。";
+    $("transStatus").classList.remove("err");}
+}
+if(window.MutationObserver){
+  var mo=new MutationObserver(function(){onParsed()});
+  ["mDirect","mTitle"].forEach(function(id){var el=$(id);if(el)mo.observe(el,{childList:true,characterData:true,subtree:true})});
+}
+
+/* ---------- 粘贴自动解析 ---------- */
+var autoEl=$("autoParse");
+try{autoEl.checked=localStorage.getItem("vp-auto")==="1"}catch(e){}
+autoEl.addEventListener("change",function(){try{localStorage.setItem("vp-auto",autoEl.checked?"1":"0")}catch(e){}});
+$("inputBox").addEventListener("paste",function(){
+  if(!autoEl.checked)return;
+  setTimeout(function(){if(/https?:\/\//.test($("inputBox").value))$("parseBtn").click()},120);
+});
+
+/* ---------- 保存当前帧 ---------- */
+$("frameBtn").addEventListener("click",function(){
+  var v=$("previewVideo");
+  if(!v||!v.videoWidth){toast("先解析并预览视频，再保存当前帧");return}
+  try{
+    var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
+    c.getContext("2d").drawImage(v,0,0);
+    c.toBlob(function(b){if(b){download("视频帧.png",b);toast("已保存当前帧")}else toast("保存失败")},"image/png");
+  }catch(e){toast("该视频不允许截帧（跨域限制），可截图代替")}
+});
+
+/* ---------- 音频解码 / WAV 提取 ---------- */
+async function decodeToMono16k(arrayBuffer){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  var ctx=new AC({sampleRate:16000});
+  var buf=await ctx.decodeAudioData(arrayBuffer);
+  var ch=buf.numberOfChannels,len=buf.length,out=new Float32Array(len);
+  for(var c=0;c<ch;c++){var d=buf.getChannelData(c);for(var i=0;i<len;i++)out[i]+=d[i]/ch}
+  ctx.close&&ctx.close();
+  return out;
+}
+function encodeWav(samples){
+  var buffer=new ArrayBuffer(44+samples.length*2),view=new DataView(buffer);
+  function wstr(off,str){for(var i=0;i<str.length;i++)view.setUint8(off+i,str.charCodeAt(i))}
+  wstr(0,"RIFF");view.setUint32(4,36+samples.length*2,true);wstr(8,"WAVEfmt ");
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,16000,true);view.setUint32(28,32000,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+  wstr(36,"data");view.setUint32(40,samples.length*2,true);
+  var off=44;
+  for(var i=0;i<samples.length;i++){var s=Math.max(-1,Math.min(1,samples[i]));view.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2}
+  return new Blob([buffer],{type:"audio/wav"});
+}
+async function fetchDirectAudio(){
+  var url=directUrl();
+  if(!url)throw new Error("先解析出视频，再操作");
+  var r=await fetch(url);
+  if(!r.ok)throw new Error("视频直链下载失败（"+r.status+"）");
+  return await r.arrayBuffer();
+}
+$("wavBtn").addEventListener("click",async function(){
+  var btn=this;btn.disabled=true;btn.textContent="提取中…";
+  try{
+    var samples=await decodeToMono16k(await fetchDirectAudio());
+    download("视频音频.wav",encodeWav(samples));toast("音频已提取");
+  }catch(e){
+    toast("提取失败：直链可能限制跨域，可下载视频后用「上传音视频转写」");
+  }finally{btn.disabled=false;btn.textContent="提取当前视频音频"}
+});
+
+/* ---------- 音频转文字（浏览器本地 Whisper） ---------- */
+var transcriber=null,transcriberModel="",chunks=[];
+function setTransStatus(msg,isErr){
+  var el=$("transStatus");el.textContent=msg;el.classList.toggle("err",!!isErr);
+}
+function setProgress(pct){
+  var wrap=$("transProgress");
+  if(pct==null){wrap.classList.add("hidden");return}
+  wrap.classList.remove("hidden");$("transBar").style.width=Math.min(100,Math.max(0,pct))+"%";
+}
+async function getTranscriber(){
+  var model=$("modelSel").value;
+  if(transcriber&&transcriberModel===model)return transcriber;
+  setTransStatus("正在加载识别模型（首次约 40MB，之后走缓存）…");setProgress(2);
+  var mod=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
+  var opts={dtype:"q8",progress_callback:function(p){
+    if(p&&p.status==="progress"&&p.total){setProgress(p.loaded/p.total*100);
+      setTransStatus("下载模型中 "+Math.round(p.loaded/p.total*100)+"% …");}
+  }};
+  try{
+    if(navigator.gpu)opts.device="webgpu";
+    transcriber=await mod.pipeline("automatic-speech-recognition",model,opts);
+  }catch(e){
+    delete opts.device;
+    transcriber=await mod.pipeline("automatic-speech-recognition",model,opts);
+  }
+  transcriberModel=model;setProgress(null);
+  return transcriber;
+}
+async function transcribe(arrayBuffer,label){
+  var btn=$("transcribeBtn");btn.disabled=true;
+  try{
+    setTransStatus("正在解码音频…");
+    var samples=await decodeToMono16k(arrayBuffer);
+    var mins=(samples.length/16000/60).toFixed(1);
+    var asr=await getTranscriber();
+    setTransStatus("正在识别"+(label?"「"+label+"」":"")+"（约 "+mins+" 分钟音频，长视频请耐心等）…");
+    var out=await asr(samples,{language:"zh",task:"transcribe",chunk_length_s:30,stride_length_s:5,return_timestamps:true});
+    chunks=(out&&out.chunks)||[];
+    transEl.value=((out&&out.text)||"").trim();
+    updateCounts();
+    setTransStatus(transEl.value?"转写完成，可复制或下载 TXT / SRT。":"没识别到语音，可能是纯音乐或无口播。");
+    if(transEl.value)transEl.scrollIntoView({behavior:"smooth",block:"center"});
+  }catch(e){
+    setTransStatus("转写失败："+(e&&e.message?e.message:e)+"。可换「快速」模型，或下载视频后上传文件再试。",true);
+  }finally{btn.disabled=false;setProgress(null)}
+}
+$("transcribeBtn").addEventListener("click",async function(){
+  try{
+    setTransStatus("正在获取当前视频…");
+    await transcribe(await fetchDirectAudio(),cleanVal("mTitle"));
+  }catch(e){
+    setTransStatus("拿不到当前视频文件（直链限制跨域）。请先下载原片，再用「上传音视频转写」选那个文件。",true);
+  }
+});
+$("transFile").addEventListener("change",async function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  await transcribe(await f.arrayBuffer(),f.name);
+  this.value="";
+});
+$("copyTransBtn").addEventListener("click",function(){copyText(transEl.value,"逐字稿已复制")});
+$("dlTransBtn").addEventListener("click",function(){
+  if(!transEl.value){toast("暂无逐字稿");return}
+  download("逐字稿.txt",transEl.value);
+});
+function srtTime(sec){
+  sec=Math.max(0,sec||0);
+  var h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s2=Math.floor(sec%60),ms=Math.round((sec-Math.floor(sec))*1000);
+  function p(n,l){return String(n).padStart(l||2,"0")}
+  return p(h)+":"+p(m)+":"+p(s2)+","+p(ms,3);
+}
+$("dlSrtBtn").addEventListener("click",function(){
+  if(!chunks.length){toast("先转写，才能导出 SRT");return}
+  var srt=chunks.map(function(c,i){
+    var t=c.timestamp||[0,0];
+    return (i+1)+"\n"+srtTime(t[0])+" --> "+srtTime(t[1]==null?t[0]+2:t[1])+"\n"+(c.text||"").trim()+"\n";
+  }).join("\n");
+  download("字幕.srt",srt);
+});
+updateCounts();
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+function go(id,focusId){
+  var el=document.getElementById(id);if(!el)return;
+  if(el.classList.contains("hidden")){el.classList.remove("hidden")}
+  el.scrollIntoView({behavior:"smooth",block:"start"});
+  if(focusId)setTimeout(function(){var f=document.getElementById(focusId);if(f)f.focus({preventScroll:true})},450);
+}
+var map={parse:["inputBox","inputBox"],copy:["toolCard","copyText"],trans:["toolCard","transcriptText"],
+srt:["toolCard",null],frame:["toolCard",null],crop:["localTitle",null],history:["historyCard",null]};
+document.querySelectorAll(".featurebar button").forEach(function(b){
+  b.addEventListener("click",function(){
+    var m=map[b.getAttribute("data-go")];if(!m)return;
+    if(b.getAttribute("data-go")==="parse"){window.scrollTo({top:0,behavior:"smooth"});
+      setTimeout(function(){document.getElementById("inputBox").focus({preventScroll:true})},350);return}
+    if(b.getAttribute("data-go")==="history"){
+      var h=document.getElementById("historyCard");
+      if(h.classList.contains("hidden")){var t=document.getElementById("toast");t.textContent="暂无历史记录，解析一次后会出现";t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2200);return}
+    }
+    go(m[0],m[1]);
+  });
+});
+})();
+</script>
+
+<script>
+(function(){
+"use strict";
+/* 解析中禁用按钮，防重复点击重复请求 */
+var btn=document.getElementById("parseBtn"),st=document.getElementById("rStatus");
+if(btn&&st&&window.MutationObserver){
+  new MutationObserver(function(){
+    var busy=st.classList.contains("busy");
+    btn.disabled=busy;btn.textContent=busy?"解析中…":"一键解析";
+  }).observe(st,{attributes:true,attributeFilter:["class"]});
+}
+})();
+</script>
+</body>
+</html>
