@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111827'/%3E%3Cpath d='M26 20l20 12-20 12z' fill='white'/%3E%3C/svg%3E" />
-<meta name="description" content="粘贴链接，解析你本人或已授权的视频。" />
+<meta name="description" content="粘贴链接解析自己的视频：文案提取、云端转文字、字幕导出、截帧、提音频，打开即用。" /><meta property="og:title" content="去水印解析 · 自己的视频" /><meta property="og:description" content="解析、文案提取、转文字、字幕导出，一个网址搞定。" /><meta property="og:type" content="website" /><link rel="manifest" href="manifest.json" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-title" content="视频解析" />
 <meta name="theme-color" content="#111827" />
 <title>去水印解析 · 自己的视频</title>
 <style>
@@ -231,7 +231,7 @@ footer{font-size:12.5px;padding-top:14px}
 </style>
 </head>
 <body>
-<button class="themebtn" id="themeBtn" type="button" title="深色 / 浅色" aria-label="切换深色浅色">◐</button>
+<button class="themebtn" id="themeBtn" aria-label="切换深浅色" type="button" title="深色 / 浅色" aria-label="切换深色浅色">◐</button>
 <div class="wrap">
 <h1>视频解析</h1><p class="tagline">粘贴链接，解析自己的视频 · 仅限本人 / 已授权</p>
 <nav class="featurebar" aria-label="功能入口">
@@ -256,7 +256,7 @@ footer{font-size:12.5px;padding-top:14px}
 <h2 id="parseTitle">链接解析</h2>
 <p class="sub">整段分享文案直接粘贴即可，链接自动提取；一次粘多条会逐条处理。</p>
 <label class="flabel" for="inputBox">分享文案 / 链接</label>
-<textarea id="inputBox" placeholder="例如：复制打开抖音 https://v.douyin.com/xxxxxx/ …… 或淘宝商品链接 https://item.taobao.com/item.htm?id=……"></textarea>
+<textarea id="inputBox" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如：复制打开抖音 https://v.douyin.com/xxxxxx/ …… 或淘宝商品链接 https://item.taobao.com/item.htm?id=……"></textarea>
 <p class="linkhint" id="linkHint"></p>
 <div class="row">
 <button class="btn btn-primary" id="parseBtn" type="button">一键解析</button>
@@ -373,12 +373,8 @@ footer{font-size:12.5px;padding-top:14px}
 <div class="row transrow">
 <button class="btn btn-primary" id="transcribeBtn" type="button">转写当前视频</button>
 <label class="btn btn-ghost filebtn">上传音视频转写<input type="file" id="transFile" accept="audio/*,video/*" hidden></label>
-<select id="modelSel" class="modelsel" title="识别模型">
-<option value="onnx-community/whisper-tiny">快速</option>
-<option value="onnx-community/whisper-base">更准（慢）</option>
-</select>
 </div>
-<p class="tstatus" id="transStatus">首次使用需下载识别模型（约 40MB，之后浏览器缓存），在本机识别，不上传文件。</p>
+<p class="tstatus" id="transStatus">云端识别，不下载模型到设备；点转写后音频发到你自己的 Cloudflare 通道识别。</p>
 <div class="progress hidden" id="transProgress"><div id="transBar"></div></div>
 <textarea id="transcriptText" class="tarea" placeholder="转写结果会出现在这里，可编辑"></textarea>
 <div class="row">
@@ -1763,8 +1759,8 @@ function saveHistory(){
   var list=loadHistory().filter(function(h){return h.url!==url});
   var d=new Date();
   list.unshift({platform:cleanVal("rPlatform"),title:cleanVal("mTitle"),url:url,
-    date:(d.getMonth()+1)+"/"+d.getDate()});
-  try{localStorage.setItem(HKEY,JSON.stringify(list.slice(0,10)))}catch(e){}
+    date:(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")});
+  try{localStorage.setItem(HKEY,JSON.stringify(list.slice(0,20)))}catch(e){}
   renderHistory();
 }
 $("clearHistoryBtn").addEventListener("click",function(){
@@ -1777,7 +1773,7 @@ var lastDirect="";
 function onParsed(){
   var d=directUrl();
   if(d&&d!==lastDirect){lastDirect=d;fillCopywriting();saveHistory();
-    $("transStatus").textContent="已解析，可点「转写当前视频」提取口播逐字稿（首次需下载模型约 40MB）。";
+    $("transStatus").textContent="已解析，可点「转写当前视频」提取口播逐字稿（云端识别，不下模型）。";
     $("transStatus").classList.remove("err");}
 }
 if(window.MutationObserver){
@@ -1795,14 +1791,31 @@ $("inputBox").addEventListener("paste",function(){
 });
 
 /* ---------- 保存当前帧 ---------- */
-$("frameBtn").addEventListener("click",function(){
+$("frameBtn").addEventListener("click",async function(){
   var v=$("previewVideo");
   if(!v||!v.videoWidth){toast("先解析并预览视频，再保存当前帧");return}
+  function snap(video){
+    var c=document.createElement("canvas");c.width=video.videoWidth;c.height=video.videoHeight;
+    c.getContext("2d").drawImage(video,0,0);
+    return new Promise(function(res,rej){
+      c.toBlob(function(b){b?res(b):rej(new Error("empty"))},"image/png");
+    });
+  }
   try{
-    var c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;
-    c.getContext("2d").drawImage(v,0,0);
-    c.toBlob(function(b){if(b){download("视频帧.png",b);toast("已保存当前帧")}else toast("保存失败")},"image/png");
-  }catch(e){toast("该视频不允许截帧（跨域限制），可截图代替")}
+    download("视频帧.png",await snap(v));toast("已保存当前帧");
+  }catch(e){
+    try{
+      toast("直链截帧被拦，正在走代理通道…");
+      var buf=await fetchDirectAudio();
+      var blobUrl=URL.createObjectURL(new Blob([buf],{type:"video/mp4"}));
+      var v2=document.createElement("video");v2.muted=true;v2.playsInline=true;v2.src=blobUrl;
+      await new Promise(function(res,rej){v2.onloadedmetadata=res;v2.onerror=rej});
+      v2.currentTime=Math.min(v.currentTime||0,Math.max(0,(v2.duration||1)-0.1));
+      await new Promise(function(res){v2.onseeked=res;setTimeout(res,1500)});
+      download("视频帧.png",await snap(v2));toast("已保存当前帧");
+      URL.revokeObjectURL(blobUrl);
+    }catch(e2){toast("截帧失败，可截图代替")}
+  }
 });
 
 /* ---------- 音频解码 / WAV 提取 ---------- */
@@ -1862,24 +1875,12 @@ function setProgress(pct){
   if(pct==null){wrap.classList.add("hidden");return}
   wrap.classList.remove("hidden");$("transBar").style.width=Math.min(100,Math.max(0,pct))+"%";
 }
-async function getTranscriber(){
-  var model=$("modelSel").value;
-  if(transcriber&&transcriberModel===model)return transcriber;
-  setTransStatus("正在加载识别模型（首次约 40MB，之后走缓存）…");setProgress(2);
-  var mod=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
-  var opts={dtype:"q8",progress_callback:function(p){
-    if(p&&p.status==="progress"&&p.total){setProgress(p.loaded/p.total*100);
-      setTransStatus("下载模型中 "+Math.round(p.loaded/p.total*100)+"% …");}
-  }};
-  try{
-    if(navigator.gpu)opts.device="webgpu";
-    transcriber=await mod.pipeline("automatic-speech-recognition",model,opts);
-  }catch(e){
-    delete opts.device;
-    transcriber=await mod.pipeline("automatic-speech-recognition",model,opts);
-  }
-  transcriberModel=model;setProgress(null);
-  return transcriber;
+async function cloudTranscribeChunk(samples){
+  var wav=encodeWav(samples);
+  var r=await fetch(PROXY_BASE+"/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav"},body:wav});
+  var data=null;try{data=await r.json()}catch(e){}
+  if(!r.ok)throw new Error("云端识别失败（HTTP "+r.status+(data&&data.error?"："+data.error:"")+"）");
+  return data||{};
 }
 async function transcribe(arrayBuffer,label){
   var btn=$("transcribeBtn");btn.disabled=true;
@@ -1887,16 +1888,27 @@ async function transcribe(arrayBuffer,label){
     setTransStatus("正在解码音频…");
     var samples=await decodeToMono16k(arrayBuffer);
     var mins=(samples.length/16000/60).toFixed(1);
-    var asr=await getTranscriber();
-    setTransStatus("正在识别"+(label?"「"+label+"」":"")+"（约 "+mins+" 分钟音频，长视频请耐心等）…");
-    var out=await asr(samples,{language:"zh",task:"transcribe",chunk_length_s:30,stride_length_s:5,return_timestamps:true});
-    chunks=(out&&out.chunks)||[];
-    transEl.value=((out&&out.text)||"").trim();
+    var CH=16000*60*5,total=Math.max(1,Math.ceil(samples.length/CH));
+    var texts=[];chunks=[];
+    for(var i=0;i<total;i++){
+      setTransStatus("云端识别中"+(label?"「"+label+"」":"")+"（约 "+mins+" 分钟音频"+(total>1?"，第 "+(i+1)+"/"+total+" 段":"")+"）…");
+      setProgress(i/total*100);
+      var part=samples.subarray(i*CH,Math.min(samples.length,(i+1)*CH));
+      var out=await cloudTranscribeChunk(part);
+      if(out.text)texts.push(String(out.text).trim());
+      var segs=out.segments||out.chunks||[];
+      for(var j=0;j<segs.length;j++){
+        var sg=segs[j],st=(sg.start!=null?sg.start:(sg.timestamp?sg.timestamp[0]:0))+i*300;
+        var en=(sg.end!=null?sg.end:(sg.timestamp?sg.timestamp[1]:st+2))+i*300;
+        chunks.push({timestamp:[st,en],text:sg.text||""});
+      }
+    }
+    transEl.value=texts.join("").trim();
     updateCounts();
     setTransStatus(transEl.value?"转写完成，可复制或下载 TXT / SRT。":"没识别到语音，可能是纯音乐或无口播。");
     if(transEl.value)transEl.scrollIntoView({behavior:"smooth",block:"center"});
   }catch(e){
-    setTransStatus("转写失败："+(e&&e.message?e.message:e)+"。可换「快速」模型，或下载视频后上传文件再试。",true);
+    setTransStatus("转写失败："+(e&&e.message?e.message:e)+"。可稍后再试，或下载视频后上传文件再试。",true);
   }finally{btn.disabled=false;setProgress(null)}
 }
 $("transcribeBtn").addEventListener("click",async function(){
