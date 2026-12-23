@@ -1826,12 +1826,21 @@ function encodeWav(samples){
   for(var i=0;i<samples.length;i++){var s=Math.max(-1,Math.min(1,samples[i]));view.setInt16(off,s<0?s*0x8000:s*0x7FFF,true);off+=2}
   return new Blob([buffer],{type:"audio/wav"});
 }
+var PROXY_BASE="https://video-proxy.erincoleman783.workers.dev";
 async function fetchDirectAudio(){
   var url=directUrl();
   if(!url)throw new Error("先解析出视频，再操作");
-  var r=await fetch(url);
-  if(!r.ok)throw new Error("视频直链下载失败（"+r.status+"）");
-  return await r.arrayBuffer();
+  try{
+    var r=await fetch(url);
+    if(r.ok)return await r.arrayBuffer();
+    throw new Error("direct "+r.status);
+  }catch(e){
+    if(!PROXY_BASE||PROXY_BASE.indexOf("__")===0)throw e;
+    setTransStatus("直链被拦，正在走代理通道获取视频…");
+    var r2=await fetch(PROXY_BASE+"/?url="+encodeURIComponent(url));
+    if(!r2.ok)throw new Error("代理获取失败（"+r2.status+"）");
+    return await r2.arrayBuffer();
+  }
 }
 $("wavBtn").addEventListener("click",async function(){
   var btn=this;btn.disabled=true;btn.textContent="提取中…";
