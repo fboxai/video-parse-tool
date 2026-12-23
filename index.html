@@ -1207,19 +1207,19 @@ function fillMeta(meta){
 $("metaBlock").classList.remove("hidden");
 current.cover=meta.cover||"";current.titleText=meta.title||"";current.authorText=meta.author||"";
 if(meta.cover){var c=$("mCover");c.src=meta.cover;c.classList.remove("hidden");}
-$("mTitle").textContent=meta.title||"接口未提供";
-$("mAuthor").textContent=meta.author||"接口未提供";
-$("mDuration").textContent=meta.duration?fmtDur(meta.duration):"接口未提供";
+$("mTitle").textContent=meta.title||"—";
+$("mAuthor").textContent=meta.author||"—";
+$("mDuration").textContent=meta.duration?fmtDur(meta.duration):"—";
 var q=$("mQuality");
 if(meta.quality&&meta.quality.length){
 q.innerHTML="";var wrap=document.createElement("span");wrap.className="qchips";
 meta.quality.forEach(function(x){var s=document.createElement("span");s.className="qchip";s.textContent=x;wrap.appendChild(s);});
 q.appendChild(wrap);
-}else{q.textContent="接口未提供备选（默认取接口返回的最高可用清晰度）";}
-$("mMusic").textContent=meta.music?meta.music:"接口未提供背景音乐信息";
+}else{q.textContent="—";}
+$("mMusic").textContent=meta.music?meta.music:"—";
 current.musicUrl=meta.musicUrl||"";
-$("mMusicUrl").textContent=meta.musicUrl?meta.musicUrl:"接口未提供音乐直链";
-$("mSize").textContent=meta.sizeLabel?meta.sizeLabel:"接口未提供文件大小";
+$("mMusicUrl").textContent=meta.musicUrl?meta.musicUrl:"—";
+$("mSize").textContent=meta.sizeLabel?meta.sizeLabel:"—";
 if(meta.musicUrl){$("musicRow").classList.remove("hidden");$("openMusic").href=meta.musicUrl;}
 current.direct=meta.direct||"";
 $("mDirect").textContent=meta.direct?(meta.isMainVideo?"（商品主图视频）":"")+meta.direct:"该接口未返回原片直链（见下方说明与创作者入口）";
@@ -1334,7 +1334,7 @@ var _cnw=$("copyNoWmBtn");if(_cnw)_cnw.addEventListener("click",function(){if(cu
 var _sp=$("savePhoneBtn");if(_sp)_sp.addEventListener("click",function(){if(!current||!current.direct){toast("暂无可保存的视频直链");return;}saveFromUrl(current.direct,"video-no-watermark.mp4","正在保存视频到手机……");});
 var _cc=$("copyCoverBtn");if(_cc)_cc.addEventListener("click",function(){if(current&&current.cover)copyText(current.cover,"已复制封面链接");else toast("该结果没有封面链接");});
 var _sc=$("saveCoverBtn");if(_sc)_sc.addEventListener("click",function(){if(!current||!current.cover){toast("暂无封面可保存");return;}saveFromUrl(current.cover,"cover.jpg","正在保存封面……");});
-var _ct=$("copyTitleBtn");if(_ct)_ct.addEventListener("click",function(){var t=(current&&(current.titleText||""))||$("mTitle").textContent||"";if(t&&t!=="接口未提供")copyText(t,"已复制标题文案");else toast("该结果没有标题文案");});
+var _ct=$("copyTitleBtn");if(_ct)_ct.addEventListener("click",function(){var t=(current&&(current.titleText||""))||$("mTitle").textContent||"";if(t&&t!=="—")copyText(t,"已复制标题文案");else toast("该结果没有标题文案");});
 $("copyMusicBtn").addEventListener("click",function(){if(current&&current.musicUrl)copyText(current.musicUrl,"已复制音乐链接");});
 $("previewBtn").addEventListener("click",function(){
 var pv=$("previewVideo");
@@ -1703,7 +1703,7 @@ function download(name,content,type){
   var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
 }
-function cleanVal(id){var el=$(id);if(!el)return"";var v=(el.textContent||"").trim();return(v==="—"||v==="未提供"||v.indexOf("接口未提供")===0||v.indexOf("该接口未返回")===0)?"":v}
+function cleanVal(id){var el=$(id);if(!el)return"";var v=(el.textContent||"").trim();return(v==="—"||v==="未提供"||v.indexOf("—")===0||v.indexOf("该接口未返回")===0)?"":v}
 function directUrl(){var m=cleanVal("mDirect").match(/https?:\/\/[^\s]+/);return m?m[0]:""}
 
 /* ---------- 文案提取 ---------- */
