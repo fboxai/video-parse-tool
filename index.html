@@ -1122,7 +1122,7 @@ return Promise.resolve({directMode:true,note:"直达模式：已提取"+(p.idLab
 return Promise.resolve({directMode:true,note:"直达模式：已生成干净链接"+(r.id?"与作品 ID":"")+";该平台的直链无法在网页端取回，请用干净链接打开原作品，或按下方的创作者入口取回你自己的原片。"});
 }
 var CN_NUM=["一","二","三","四","五","六","七"];
-function channelTieba(r){return fetch(PROXY_BASE+"/tieba?tid="+encodeURIComponent(r.id)).then(function(resp){if(!resp.ok)throw new Error("贴吧通道返回 "+resp.status);return resp.json();}).then(function(d){if(d.error)throw new Error(d.error);if(!d.direct&&!(d.images&&d.images.length))throw new Error("该帖没有视频或图片（可能已删除/审核中）");return {title:d.title||"",author:d.author||"",cover:d.cover||"",direct:d.direct||"",duration:d.duration||0,images:d.images||[],quality:(d.width&&d.height)?[d.width+"×"+d.height]:[],sizeLabel:d.size?(Math.round(d.size/1048576*100)/100+" MB"):"",note:"数据来自贴吧接口"+(d.forum?"（"+d.forum+"吧）":"")+"。"};});}
+function channelTieba(r){return fetch("https://video-proxy.erincoleman783.workers.dev/tieba?tid="+encodeURIComponent(r.id)).then(function(resp){if(!resp.ok)throw new Error("贴吧通道返回 "+resp.status);return resp.json();}).then(function(d){if(d.error)throw new Error(d.error);if(!d.direct&&!(d.images&&d.images.length))throw new Error("该帖没有视频或图片（可能已删除/审核中）");return {title:d.title||"",author:d.author||"",cover:d.cover||"",direct:d.direct||"",duration:d.duration||0,images:d.images||[],quality:(d.width&&d.height)?[d.width+"×"+d.height]:[],sizeLabel:d.size?(Math.round(d.size/1048576*100)/100+" MB"):"",note:"数据来自贴吧接口"+(d.forum?"（"+d.forum+"吧）":"")+"。"};});}
 function channelsFor(r){
 var p=r.platform;
 if(!p)return [
