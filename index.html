@@ -552,6 +552,7 @@ desc:"已实测通过：走 BugPk /api/short_videos?platform=doubao，不调 jia
 domains:["doubao.com","dola.com"],short:[],
 patterns:[/\/thread\/([A-Za-z0-9]{6,})/,/video_id=([A-Za-z0-9_-]{6,})/,/share_id=(\d{6,})/],
 steps:["确认内容是你在豆包里自己生成的，仅供个人学习使用。","官方合规路：豆包付费会员在导出设置里关闭水印开关后导出。","本工具走 BugPk 解析分享链接；也可看下方豆包专区的另外两种办法。"]},
+{key:"tieba",name:"百度贴吧",group:G_VIDEO,status:"full",badge:"已实测可解析",desc:"已实测通过：走自有通道调用贴吧客户端接口取视频帖，返回标题、作者、封面与视频直链。识别 tieba.baidu.com/p/帖子ID 链接。",domains:["tieba.baidu.com"],short:[],patterns:[/\/p\/(\d{6,})/],steps:["打开贴吧 App → 我的 → 帖子，确认是本人发布的内容。","优先使用发布时保留的源文件，即为原片。"]},
 {key:"toutiao",name:"今日头条",group:G_VIDEO,status:"full",badge:"已实测可解析 · 新鲜视频",
 desc:"已实测通过（新鲜视频）：BugPk 头条专用接口 /api/toutiao 对新鲜视频返回无水印直链（url 含 lr=unwatermarked），并有 video_backup 720p+480p 备选清晰度，实测两条新鲜视频均出直链、下载验证为真 mp4。注意：旧视频若播放地址已失效，接口返回 url=null，本工具把 url 为空当作失败并提示「该视频播放地址已失效，请换新链接」；其 music.url 只是纯音频 M4A，只标「仅音频」降级，不当视频。头条文章链接实测返回空数据，不算通过。",
 domains:["toutiao.com","i.snssdk.com"],short:["m.toutiao.com"],
@@ -1121,6 +1122,7 @@ return Promise.resolve({directMode:true,note:"直达模式：已提取"+(p.idLab
 return Promise.resolve({directMode:true,note:"直达模式：已生成干净链接"+(r.id?"与作品 ID":"")+";该平台的直链无法在网页端取回，请用干净链接打开原作品，或按下方的创作者入口取回你自己的原片。"});
 }
 var CN_NUM=["一","二","三","四","五","六","七"];
+function channelTieba(r){return fetch(PROXY_BASE+"/tieba?tid="+encodeURIComponent(r.id)).then(function(resp){if(!resp.ok)throw new Error("贴吧通道返回 "+resp.status);return resp.json();}).then(function(d){if(d.error)throw new Error(d.error);if(!d.direct&&!(d.images&&d.images.length))throw new Error("该帖没有视频或图片（可能已删除/审核中）");return {title:d.title||"",author:d.author||"",cover:d.cover||"",direct:d.direct||"",duration:d.duration||0,images:d.images||[],quality:(d.width&&d.height)?[d.width+"×"+d.height]:[],sizeLabel:d.size?(Math.round(d.size/1048576*100)/100+" MB"):"",note:"数据来自贴吧接口"+(d.forum?"（"+d.forum+"吧）":"")+"。"};});}
 function channelsFor(r){
 var p=r.platform;
 if(!p)return [
@@ -1137,6 +1139,7 @@ else if(p.key==="doubao")defs=[["BugPk 豆包解析接口（platform=doubao）",
 else if(p.key==="xhs")defs=[["BugPk 小红书解析接口（图文已通 · 视频待测）",channelXhs,30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
 else if(p.key==="weishi")defs=[["BugPk 微视解析接口（platform=weishi）",channelBugpkPlatform("weishi"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
 else if(p.key==="pipixia")defs=[["BugPk 皮皮虾解析接口（platform=pipixia）",channelBugpkPlatform("pipixia"),30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
+else if(p.key==="tieba")defs=[["贴吧专用通道（自有接口）",channelTieba,30000]];
 else if(p.key==="toutiao")defs=[["BugPk 头条解析接口（url 为空判失效）",channelToutiao,30000],["BugPk 通用解析接口",channelBugpk("short_videos"),30000],["页面数据接口",channelPageData,30000]];
 else if(p.key==="youtube")defs=[["Cobalt 社区实例（liubquanti · 出直链）",channelYoutube,30000],["官方 oEmbed 接口（仅元数据）",channelOfficial,30000],["页面数据接口",channelPageData,30000]];
 else if(p.key==="instagram"||p.key==="facebook")defs=[["Cobalt 多实例轮询（仅直链）",channelCobaltSocial,30000],["页面数据接口",channelPageData,30000]];
